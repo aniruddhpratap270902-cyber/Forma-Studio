@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"bundle":"esbuild viewer/studio.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/studio.bundle.js"},"dependencies":{"three":"0.185.0","fflate":"0.8.2"},"devDependencies":{"esbuild":"0.25.12"}}
