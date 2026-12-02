@@ -40,6 +40,7 @@ export interface HumanConfig {
   eyelashes: string | null;
   hair: string | null;
   hairColor: string;
+  longBob?: boolean;
   clothes: string[];
   /** Colors of tintable garments by clothing slot ('outfit', 'headwear'...); unset = the garment's default. */
   garmentColors?: Record<string, string>;
@@ -206,7 +207,7 @@ export async function loadHumanPackage(baseUrl: string, opts: LoadOptions = {}):
     let t = textureCache.get(url);
     if (!t) {
       t = loadTexture(url, size).then((tex) => {
-        tex.colorSpace = key.endsWith('_n') ? '' : SRGBColorSpace;
+        tex.colorSpace = /_[nr]$/.test(key) ? '' : SRGBColorSpace;
         tex.flipY = false;
         tex.needsUpdate = true;
         return tex;
@@ -243,6 +244,8 @@ export function humanAssetsFor(pkg: HumanPackage, config: Partial<HumanConfig>, 
   const textures: { key: string; nativeSize: number }[] = [
     { key: `skins/${c.skin}`, nativeSize: pkg.manifest.textureSizes.skin2k },
     { key: `eyes/${c.eyes}`, nativeSize: pkg.manifest.textureSizes.eyes },
+    { key: 'textures/skin-pores_n', nativeSize: 256 },
+    { key: 'textures/skin-regions_r', nativeSize: 512 },
   ];
   for (const p of proxies) {
     if (p.texture) textures.push({ key: keyOf(p.texture), nativeSize: p.textureSize });
@@ -451,6 +454,24 @@ export class HumanAvatar {
   }
 
   get bones() { return this.skeleton.bones; }
+  /** Includes the skin normally masked by outfit coverage in the fitting room. */
+  get bodySurface() { return { mesh: this.body, indices: this.fullIndex }; }
+  /** Skin hidden by the active outfit, excluding coverage from hair and shoes. */
+  coveredSkin(outfit: SkinnedMesh) {
+    const clothing = new Uint8Array(this.pkg.manifest.vertexCount);
+    const other = new Uint8Array(clothing.length);
+    for (const p of this.proxies.values()) {
+      const mask = p.mesh === outfit ? clothing : other;
+      p.meta.deleteVerts?.forEach(([a,b]) => mask.fill(1,a,b+1));
+    }
+    const result: number[] = [], full = this.fullIndex;
+    for (let i=0;i<full.length;i+=3) {
+      const a=this.mh[full[i]], b=this.mh[full[i+1]], c=this.mh[full[i+2]];
+      if ((clothing[a] || clothing[b] || clothing[c]) && !(other[a] || other[b] || other[c]))
+        result.push(full[i],full[i+1],full[i+2]);
+    }
+    return result;
+  }
   private alias(unit: string) { return this.pkg.manifest.expressions[unit] ?? unit; }
 
   /** Expression morph attributes from full-shape deltas, either by direct lookup or via proxy refs. */
@@ -492,7 +513,13 @@ export class HumanAvatar {
     const skin = this.texture(`skins/${c.skin}`, sizes.skin2k);
     const eyes = this.texture(`eyes/${c.eyes}`, sizes.eyes);
     const loaded = await Promise.all(loads);
-    const [skinTex, eyeTex] = await Promise.all([skin, eyes]);
+    const [skinTex, eyeTex, pores, regions] = await Promise.all([skin, eyes,
+      this.texture('textures/skin-pores_n',256), this.texture('textures/skin-regions_r',512)]);
+    if (pores.wrapS !== RepeatWrapping) {
+      pores.wrapS = pores.wrapT = RepeatWrapping;
+      pores.repeat.set(32,32);
+      pores.needsUpdate = true;
+    }
     if (v !== this.version) return; // a newer setConfig superseded this one
     for (const slot of [...this.proxies.keys()]) if (!wanted.has(slot)) this.removeProxy(slot);
     for (const entry of loaded) {
@@ -507,6 +534,10 @@ export class HumanAvatar {
       if (!this.skinMat.map) this.skinMat.needsUpdate = true; // null -> texture changes the shader
       this.skinMat.map = skinTex;
     }
+    this.skinMat.normalMap = pores;
+    this.skinMat.normalScale.set(.32,.32);
+    this.skinMat.roughnessMap = regions;
+    this.skinMat.roughness = 1;
     this.skinMat.color.set(c.skinTint);
     for (const [slot, p] of this.proxies) {
       const m = p.mesh.material as MeshStandardMaterial;
@@ -648,6 +679,16 @@ export class HumanAvatar {
     gy /= man.groundVerts.length;
     for (let i = 1; i < P.length; i += 3) P[i] -= gy;
 
+    // The MakeHuman abdomen has a dedicated ring around landmark 4121.
+    // Shape its depression in body space so the shading and skinning follow it.
+    const navel = 4121 * 3;
+    const nx = P[navel], ny = P[navel+1];
+    for (const vertex of [4121, 4120, 4116, 4117, 4118, 4119, 10762, 10763, 10764]) {
+      const j = vertex * 3;
+      const radius = ((P[j]-nx)/0.0055)**2 + ((P[j+1]-ny)/0.008)**2;
+      P[j+2] -= 0.008 * Math.exp(-radius);
+    }
+
     // body positions + seam-aware normals (accumulated per MakeHuman vertex)
     const geo = this.body.geometry;
     const pos = geo.getAttribute('position') as BufferAttribute;
@@ -688,6 +729,15 @@ export class HumanAvatar {
           wa * P[a] + wb * P[b] + wc * P[c] + o[i * 3] * s[0],
           wa * P[a + 1] + wb * P[b + 1] + wc * P[c + 1] + o[i * 3 + 1] * s[1],
           wa * P[a + 2] + wb * P[b + 2] + wc * P[c + 2] + o[i * 3 + 2] * s[2]);
+      }
+      if (p.meta.kind === 'hair' && this.config.longBob) {
+        g.computeBoundingBox();
+        const box = g.boundingBox!, crown = box.max.y;
+        const pivot = crown - (crown-box.min.y)*0.48;
+        for (let i=0; i<pp.count; i++) {
+          const length = Math.max(0,pivot-pp.getY(i));
+          pp.setY(i,pp.getY(i)-0.95*length);
+        }
       }
       pp.needsUpdate = true;
       g.computeVertexNormals();
@@ -736,5 +786,6 @@ export class HumanAvatar {
     for (const k of [...this.proxies.keys()]) this.removeProxy(k);
     this.body.geometry.dispose();
     this.skinMat.dispose();
+    this.skeleton.dispose();
   }
 }
