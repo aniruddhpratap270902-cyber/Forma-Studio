@@ -1,0 +1,233 @@
+{
+  "aura": {
+    "face": {
+      "slap": ["nox-v1-hit-02.wav", "nox-v1-hit-short-06.wav", "nox-v2-hit-short-10.wav", "nox-v1-hit-short-07.wav", "nox-v1-breath-shocked-01.wav", "montreal-46-surprise.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-01.wav", "montreal-58-surprise.wav", "nox-v2-pain-02.wav"],
+      "pinch": ["gruntwork-02.wav", "nox-v2-effort-09.wav", "nox-v1-effort-09.wav", "nox-v1-pain-05.wav", "nox-v2-pain-04.wav", "nox-v2-pain-01.wav", "nox-v2-pain-03.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-06.wav", "nox-v2-breath-gasp-02.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-05-take5.wav", "nox-v1-breath-moderate-sequence-06-take3.wav", "nox-v1-breath-moderate-sequence-08-take5.wav", "nox-v1-sigh-13.wav", "nox-v2-reflexion-mouth-close-08.wav", "nox-v1-reflexion-mouth-close-15.wav", "nox-v1-nod-02.wav", "nox-v1-nod-07.wav", "nox-v2-reflexion-mouth-open-01.wav", "nox-v1-nod-06.wav"]
+    },
+    "scalp": {
+      "slap": ["skyrae-05.wav", "nox-v2-hit-03.wav", "nox-v2-hit-short-09.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-breath-gasp-05.wav"],
+      "pinch": ["gruntwork-06.wav", "nox-v1-effort-04.wav", "nox-v1-effort-26.wav", "gruntwork-24.wav", "montreal-60-pain.wav", "nox-v1-pain-01.wav", "nox-v1-breath-gasp-02.wav", "montreal-60-surprise.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-shocked-10.wav"],
+      "press": ["nox-v1-breath-nose-fast-sequence-02-take2.wav", "nox-v1-breath-moderate-sequence-02-take1.wav", "nox-v1-breath-moderate-sequence-07-take4.wav", "nox-v1-reflexion-mouth-open-01.wav", "nox-v1-sigh-02.wav", "nox-v1-sigh-07.wav", "nox-v2-reflexion-mouth-open-03.wav", "nox-v2-reflexion-mouth-open-04.wav", "nox-v1-reflexion-mouth-close-05.wav", "nox-v2-reflexion-mouth-close-03.wav"]
+    },
+    "neck": {
+      "slap": ["nox-v2-hit-short-06.wav", "nox-v1-hit-short-10.wav", "skyrae-02.wav", "nox-v2-hit-short-07.wav", "montreal-45-surprise.wav", "montreal-53-surprise.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-gasp-01.wav", "nox-v1-pain-08.wav"],
+      "pinch": ["nox-v2-effort-10.wav", "nox-v1-effort-35.wav", "nox-v1-effort-18.wav", "nox-v1-effort-03.wav", "nox-v1-pain-03.wav", "nox-v1-pain-06.wav", "nox-v1-pain-04.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-shocked-08.wav", "nox-v2-breath-gasp-03.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take1.wav", "nox-v1-breath-strong-sequence-01-take4.wav", "nox-v1-breath-single-11.wav", "nox-v1-sigh-12.wav", "nox-v1-reflexion-mouth-close-06.wav", "nox-v1-sigh-14.wav", "nox-v1-reflexion-mouth-close-04.wav", "nox-v1-reflexion-mouth-close-07.wav", "gruntwork-01.wav", "gruntwork-35.wav"]
+    },
+    "chest": {
+      "slap": ["nox-v1-hit-03.wav", "nox-v1-hit-short-20.wav", "nox-v2-hit-04.wav", "nox-v2-hit-short-08.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-01.wav", "montreal-46-surprise.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-effort-07.wav", "nox-v1-effort-24.wav"],
+      "pinch": ["gruntwork-07.wav", "nox-v2-effort-06.wav", "nox-v1-effort-11.wav", "nox-v1-effort-31.wav", "nox-v1-pain-07.wav", "montreal-58-pain.wav", "nox-v2-breath-gasp-01.wav", "montreal-58-surprise.wav", "nox-v1-nod-04.wav", "nox-v1-sigh-05.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-02-take3.wav", "nox-v1-breath-moderate-sequence-09-take5.wav", "nox-v1-breath-moderate-sequence-01-take5.wav", "nox-v1-breath-moderate-sequence-05-take3.wav", "nox-v1-reflexion-mouth-close-01.wav", "nox-v1-sigh-06.wav", "nox-v1-reflexion-mouth-close-11.wav", "nox-v1-reflexion-mouth-close-02.wav", "cici-2-attack-2.wav", "nox-v1-effort-22.wav"]
+    },
+    "abdomen": {
+      "slap": ["nox-v1-hit-short-13.wav", "nox-v2-hit-short-05.wav", "nox-v1-hit-short-11.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-06.wav", "nox-v2-breath-gasp-02.wav", "gruntwork-16.wav", "nox-v1-effort-21.wav", "cici-3-jump-3.wav", "nox-v1-effort-13.wav"],
+      "pinch": ["nox-v2-effort-02.wav", "gruntwork-09.wav", "cici-3-jump-2.wav", "nox-v2-effort-12.wav", "nox-v1-effort-32.wav", "nox-v1-effort-08.wav", "nox-v1-pain-02.wav", "nox-v1-breath-shocked-06.wav", "nox-v2-reflexion-mouth-close-04.wav", "nox-v2-reflexion-mouth-close-07.wav"],
+      "press": ["nox-v1-breath-strong-sequence-02-take2.wav", "nox-v1-breath-moderate-sequence-08-take2.wav", "nox-v1-breath-single-10.wav", "nox-v2-reflexion-mouth-close-06.wav", "nox-v1-sigh-03.wav", "nox-v1-nod-03.wav", "nox-v1-reflexion-mouth-close-10.wav", "nox-v1-effort-20.wav", "nox-v1-effort-16.wav", "nox-v1-effort-30.wav"]
+    },
+    "back": {
+      "slap": ["nox-v1-hit-01.wav", "nox-v1-hit-short-21.wav", "skyrae-06.wav", "nox-v1-hit-short-18.wav", "skyrae-03.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-gasp-03.wav", "gruntwork-04.wav", "cici-2-attack-3.wav"],
+      "pinch": ["cici-3-attack-3.wav", "nox-v1-effort-27.wav", "cici-3-attack-2.wav", "gruntwork-17.wav", "gruntwork-29.wav", "nox-v2-effort-05.wav", "nox-v2-pain-05.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-sigh-15.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-02-take4.wav", "nox-v1-breath-strong-sequence-02-take4.wav", "nox-v1-breath-moderate-sequence-01-take2.wav", "nox-v2-reflexion-mouth-close-05.wav", "nox-v1-reflexion-mouth-open-02.wav", "nox-v1-reflexion-mouth-close-09.wav", "nox-v1-reflexion-mouth-close-14.wav", "nox-v1-reflexion-mouth-close-12.wav", "nox-v1-reflexion-mouth-open-03.wav", "cici-3-attack-1.wav"]
+    },
+    "hip": {
+      "slap": ["nox-v2-hit-01.wav", "nox-v1-hit-short-09.wav", "nox-v1-hit-short-22.wav", "nox-v2-hit-short-01.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-gasp-02.wav", "montreal-60-surprise.wav", "gruntwork-05.wav", "gruntwork-25.wav", "gruntwork-33.wav"],
+      "pinch": ["nox-v1-effort-19.wav", "nox-v1-effort-05.wav", "gruntwork-13.wav", "cici-3-jump-1.wav", "gruntwork-11.wav", "nox-v2-pain-02.wav", "nox-v1-breath-shocked-04.wav", "nox-v2-reflexion-mouth-open-06.wav", "nox-v1-reflexion-mouth-close-13.wav", "nox-v2-reflexion-mouth-close-01.wav"],
+      "press": ["nox-v1-breath-single-04.wav", "nox-v1-breath-moderate-sequence-08-take1.wav", "nox-v1-breath-single-05.wav", "nox-v1-breath-nose-single-01.wav", "nox-v1-reflexion-mouth-open-05.wav", "nox-v1-reflexion-mouth-close-03.wav", "nox-v2-reflexion-mouth-open-05.wav", "nox-v1-sigh-08.wav", "nox-v1-sigh-01.wav", "nox-v1-effort-25.wav"]
+    },
+    "glutes": {
+      "slap": ["aura-0.wav", "aura-2.wav", "aura-3.wav", "aura-5.wav", "nox-v1-hit-short-17.wav", "nox-v2-hit-short-03.wav", "nox-v1-hit-short-02.wav", "nox-v2-hit-short-02.wav", "nox-v1-breath-shocked-10.wav", "montreal-45-surprise.wav"],
+      "pinch": ["aura-1.wav", "aura-4.wav", "nox-v2-effort-08.wav", "gruntwork-30.wav", "gruntwork-27.wav", "cici-2-jump-2.wav", "nox-v1-effort-07.wav", "montreal-53-surprise.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-nod-01.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-07-take5.wav", "nox-v1-breath-moderate-sequence-01-take4.wav", "nox-v1-breath-moderate-sequence-05-take2.wav", "nox-v2-reflexion-mouth-open-02.wav", "nox-v2-reflexion-mouth-close-02.wav", "nox-v2-reflexion-mouth-close-09.wav", "nox-v1-reflexion-mouth-close-08.wav", "nox-v1-nod-05.wav", "nox-v1-sigh-04.wav", "nox-v1-reflexion-mouth-open-04.wav"]
+    },
+    "shoulder": {
+      "slap": ["nox-v2-hit-02.wav", "nox-v1-hit-short-05.wav", "nox-v2-hit-short-04.wav", "nox-v1-hit-short-14.wav", "nox-v1-hit-short-04.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-gasp-01.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-shocked-08.wav", "nox-v2-effort-01.wav"],
+      "pinch": ["nox-v1-effort-34.wav", "gruntwork-21.wav", "nox-v1-effort-29.wav", "nox-v2-effort-03.wav", "nox-v1-effort-10.wav", "nox-v1-pain-05.wav", "nox-v2-pain-04.wav", "nox-v2-breath-gasp-03.wav", "nox-v1-breath-gasp-07.wav", "vocalsound-f1110-0-sigh.wav"],
+      "press": ["nox-v1-breath-single-08.wav", "nox-v1-breath-moderate-sequence-06-take1.wav", "nox-v1-breath-moderate-sequence-02-take5.wav", "vocalsound-f0962-0-sigh.wav", "vocalsound-f1097-0-sigh.wav", "vocalsound-f0676-0-sigh.wav", "vocalsound-f1047-0-sigh.wav", "vocalsound-f0229-0-sigh.wav", "vocalsound-f0843-0-sigh.wav", "cici-2-attack-1.wav"]
+    },
+    "upperArm": {
+      "slap": ["nox-v1-hit-short-12.wav", "nox-v1-hit-short-16.wav", "skyrae-01.wav", "nox-v1-hit-short-15.wav", "skyrae-04.wav", "nox-v1-breath-shocked-01.wav", "montreal-46-surprise.wav", "gruntwork-08.wav", "gruntwork-36.wav", "nox-v1-effort-12.wav"],
+      "pinch": ["nox-v1-effort-23.wav", "gruntwork-14.wav", "nox-v1-effort-14.wav", "nox-v1-effort-06.wav", "gruntwork-03.wav", "gruntwork-26.wav", "nox-v2-pain-01.wav", "nox-v2-pain-03.wav", "nox-v2-breath-gasp-04.wav", "vocalsound-f0995-0-sigh.wav"],
+      "press": ["nox-v1-breath-single-12.wav", "nox-v1-breath-frozen-sequence-01-take3.wav", "nox-v1-breath-strong-sequence-02-take5.wav", "vocalsound-f1261-0-sigh.wav", "vocalsound-f0622-0-sigh.wav", "vocalsound-f0146-0-sigh.wav", "vocalsound-f0703-0-sigh.wav", "vocalsound-f0919-0-sigh.wav", "vocalsound-f0567-0-sigh.wav", "nox-v1-effort-28.wav"]
+    },
+    "forearm": {
+      "slap": ["nox-v1-hit-short-19.wav", "nox-v1-hit-short-08.wav", "nox-v1-hit-short-01.wav", "nox-v1-hit-short-03.wav", "nox-v2-breath-gasp-01.wav", "montreal-58-surprise.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-effort-15.wav", "nox-v2-effort-04.wav", "montreal-60-pain.wav"],
+      "pinch": ["gruntwork-10.wav", "nox-v2-effort-11.wav", "nox-v1-effort-02.wav", "gruntwork-34.wav", "gruntwork-28.wav", "gruntwork-31.wav", "nox-v1-pain-01.wav", "nox-v1-pain-08.wav", "nox-v1-breath-gasp-06.wav", "nox-v2-breath-gasp-02.wav"],
+      "press": ["nox-v1-breath-strong-sequence-02-take3.wav", "nox-v1-breath-strong-sequence-01-take1.wav", "nox-v1-breath-moderate-sequence-05-take4.wav", "vocalsound-f0735-0-sigh.wav", "vocalsound-f0128-0-sigh.wav", "vocalsound-f0835-0-sigh.wav", "vocalsound-f0336-0-sigh.wav", "vocalsound-f0776-0-sigh.wav", "vocalsound-f0280-0-sigh.wav", "gruntwork-15.wav"]
+    },
+    "hand": {
+      "slap": ["nox-v1-hit-02.wav", "nox-v1-hit-short-06.wav", "nox-v2-hit-short-10.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-pain-03.wav"],
+      "pinch": ["nox-v1-effort-01.wav", "nox-v1-effort-17.wav", "gruntwork-12.wav", "gruntwork-23.wav", "nox-v1-pain-06.wav", "nox-v1-pain-04.wav", "nox-v1-pain-07.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-gasp-02.wav", "montreal-60-surprise.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take5.wav", "nox-v1-breath-moderate-sequence-09-take1.wav", "nox-v1-breath-moderate-sequence-01-take3.wav", "vocalsound-f0821-0-sigh.wav", "vocalsound-f0631-0-sigh.wav", "vocalsound-f0087-0-sigh.wav", "vocalsound-f0820-0-sigh.wav", "vocalsound-f0496-0-sigh.wav", "vocalsound-f0410-0-sigh.wav", "vocalsound-f0736-0-sigh.wav"]
+    },
+    "thigh": {
+      "slap": ["aura-6.wav", "nox-v1-hit-short-07.wav", "skyrae-05.wav", "nox-v2-hit-03.wav", "nox-v2-hit-short-09.wav", "nox-v2-hit-short-06.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-shocked-10.wav", "nox-v1-effort-33.wav", "cici-2-jump-1.wav"],
+      "pinch": ["cici-2-jump-3.wav", "gruntwork-32.wav", "gruntwork-02.wav", "nox-v2-effort-09.wav", "nox-v1-effort-09.wav", "montreal-58-pain.wav", "montreal-45-surprise.wav", "vocalsound-f0773-0-sigh.wav", "vocalsound-f0157-0-sigh.wav", "vocalsound-f0165-0-sigh.wav"],
+      "press": ["nox-v1-breath-strong-sequence-01-take3.wav", "nox-v1-breath-strong-sequence-02-take1.wav", "nox-v1-breath-single-09.wav", "nox-v1-breath-frozen-sequence-01-take4.wav", "vocalsound-f1061-0-sigh.wav", "vocalsound-f0415-0-sigh.wav", "vocalsound-f0457-0-sigh.wav", "vocalsound-f0298-0-sigh.wav", "vocalsound-f1086-0-sigh.wav", "gruntwork-06.wav"]
+    },
+    "lowerLeg": {
+      "slap": ["nox-v1-hit-short-10.wav", "skyrae-02.wav", "nox-v2-hit-short-07.wav", "nox-v1-hit-03.wav", "nox-v1-hit-short-20.wav", "montreal-53-surprise.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-effort-04.wav", "nox-v1-effort-26.wav"],
+      "pinch": ["gruntwork-24.wav", "nox-v2-effort-10.wav", "nox-v1-effort-35.wav", "nox-v1-effort-18.wav", "nox-v1-effort-03.wav", "gruntwork-01.wav", "nox-v1-pain-02.wav", "nox-v2-pain-05.wav", "nox-v1-breath-gasp-01.wav", "vocalsound-f0617-0-sigh.wav"],
+      "press": ["nox-v1-breath-single-02.wav", "nox-v1-breath-single-01.wav", "nox-v1-breath-moderate-sequence-04-take2.wav", "vocalsound-f0109-0-sigh.wav", "vocalsound-f0647-0-sigh.wav", "vocalsound-f0405-0-sigh.wav", "vocalsound-f0912-0-sigh.wav", "vocalsound-f0710-0-sigh.wav", "vocalsound-f1149-0-sigh.wav", "gruntwork-35.wav"]
+    },
+    "foot": {
+      "slap": ["nox-v2-hit-04.wav", "nox-v2-hit-short-08.wav", "nox-v1-hit-short-13.wav", "nox-v2-hit-short-05.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-shocked-08.wav", "nox-v2-breath-gasp-03.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-01.wav", "nox-v2-pain-02.wav"],
+      "pinch": ["nox-v2-effort-07.wav", "nox-v1-effort-24.wav", "gruntwork-07.wav", "nox-v2-effort-06.wav", "nox-v1-pain-05.wav", "nox-v2-pain-04.wav", "nox-v2-pain-01.wav", "montreal-46-surprise.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-01.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-08-take4.wav", "nox-v1-breath-frozen-sequence-02-take2.wav", "nox-v1-breath-moderate-sequence-09-take4.wav", "vocalsound-f1249-0-sigh.wav", "vocalsound-f0234-0-sigh.wav", "vocalsound-f0585-1-sigh.wav", "vocalsound-f1042-0-sigh.wav", "vocalsound-f0513-0-sigh.wav", "vocalsound-f0412-0-sigh.wav", "vocalsound-f1014-0-sigh.wav"]
+    }
+  },
+  "ciciMedium": {
+    "face": {
+      "slap": ["nox-v1-hit-short-02.wav", "nox-v1-hit-short-19.wav", "nox-v1-hit-short-22.wav", "nox-v1-hit-short-16.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-pain-07.wav"],
+      "pinch": ["nox-v1-effort-25.wav", "nox-v1-effort-26.wav", "nox-v1-effort-34.wav", "nox-v1-pain-01.wav", "nox-v1-pain-05.wav", "nox-v1-pain-04.wav", "nox-v1-pain-06.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-shocked-08.wav"],
+      "press": ["nox-v1-breath-nose-fast-sequence-02-take2.wav", "nox-v1-breath-moderate-sequence-02-take4.wav", "nox-v1-breath-frozen-sequence-02-take2.wav", "nox-v1-reflexion-mouth-open-05.wav", "nox-v1-nod-03.wav", "nox-v1-sigh-12.wav", "nox-v1-nod-02.wav", "nox-v1-reflexion-mouth-close-12.wav", "nox-v1-reflexion-mouth-open-03.wav", "nox-v1-reflexion-mouth-close-06.wav"]
+    },
+    "scalp": {
+      "slap": ["nox-v1-hit-short-05.wav", "nox-v1-hit-03.wav", "nox-v1-hit-short-15.wav", "nox-v1-breath-gasp-02.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-breath-shocked-01.wav"],
+      "pinch": ["nox-v1-effort-33.wav", "nox-v1-effort-09.wav", "nox-v1-effort-29.wav", "nox-v1-effort-15.wav", "nox-v1-pain-02.wav", "nox-v1-pain-03.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-gasp-06.wav", "nox-v1-breath-shocked-10.wav", "nox-v1-breath-gasp-01.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-01-take3.wav", "nox-v1-breath-moderate-sequence-09-take4.wav", "nox-v1-breath-moderate-sequence-09-take3.wav", "nox-v1-nod-06.wav", "nox-v1-sigh-15.wav", "nox-v1-reflexion-mouth-close-09.wav", "nox-v1-reflexion-mouth-open-01.wav", "nox-v1-reflexion-mouth-close-02.wav", "nox-v1-sigh-07.wav", "nox-v1-sigh-08.wav"]
+    },
+    "neck": {
+      "slap": ["nox-v1-hit-short-18.wav", "nox-v1-hit-short-20.wav", "nox-v1-hit-short-17.wav", "nox-v1-hit-short-10.wav", "montreal-53-surprise.wav", "montreal-46-surprise.wav", "montreal-60-surprise.wav", "montreal-58-surprise.wav", "montreal-45-surprise.wav", "nox-v1-pain-08.wav"],
+      "pinch": ["cici-2-attack-3.wav", "nox-v1-effort-22.wav", "nox-v1-effort-28.wav", "cici-2-jump-2.wav", "montreal-60-pain.wav", "montreal-58-pain.wav", "nox-v2-pain-03.wav", "nox-v2-breath-gasp-01.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-06-take1.wav", "nox-v1-breath-frozen-sequence-02-take5.wav", "nox-v1-breath-single-02.wav", "nox-v1-reflexion-mouth-close-14.wav", "nox-v1-sigh-03.wav", "nox-v1-reflexion-mouth-open-04.wav", "nox-v1-sigh-13.wav", "nox-v1-reflexion-mouth-close-15.wav", "nox-v1-effort-35.wav", "nox-v1-effort-21.wav"]
+    },
+    "chest": {
+      "slap": ["nox-v1-hit-short-04.wav", "nox-v1-hit-short-21.wav", "nox-v1-hit-02.wav", "nox-v1-hit-short-01.wav", "nox-v2-breath-gasp-02.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-effort-03.wav", "cici-2-jump-1.wav"],
+      "pinch": ["nox-v1-effort-10.wav", "nox-v1-effort-08.wav", "cici-2-attack-2.wav", "nox-v1-effort-18.wav", "nox-v2-pain-02.wav", "nox-v2-pain-04.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-nod-05.wav", "nox-v1-reflexion-mouth-close-04.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take1.wav", "nox-v1-breath-moderate-sequence-07-take2.wav", "nox-v1-breath-moderate-sequence-01-take5.wav", "nox-v1-breath-single-01.wav", "nox-v1-nod-07.wav", "nox-v1-sigh-01.wav", "nox-v1-sigh-04.wav", "nox-v1-reflexion-mouth-close-11.wav", "cici-2-attack-1.wav", "nox-v1-effort-16.wav"]
+    },
+    "abdomen": {
+      "slap": ["nox-v1-hit-short-13.wav", "nox-v1-hit-short-03.wav", "nox-v1-hit-short-14.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-shocked-08.wav", "nox-v1-effort-14.wav", "nox-v1-effort-05.wav", "nox-v1-effort-27.wav", "nox-v1-effort-02.wav"],
+      "pinch": ["nox-v1-effort-01.wav", "nox-v1-effort-30.wav", "nox-v1-effort-24.wav", "nox-v1-effort-13.wav", "nox-v1-effort-07.wav", "nox-v1-effort-20.wav", "nox-v2-pain-05.wav", "nox-v1-breath-gasp-02.wav", "nox-v1-reflexion-mouth-close-05.wav", "nox-v1-reflexion-mouth-close-08.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-01-take2.wav", "nox-v1-breath-moderate-sequence-04-take3.wav", "nox-v1-breath-single-13.wav", "nox-v1-sigh-14.wav", "nox-v1-sigh-02.wav", "nox-v1-reflexion-mouth-close-10.wav", "nox-v1-reflexion-mouth-close-01.wav", "nox-v1-effort-23.wav", "nox-v1-effort-31.wav", "nox-v1-effort-11.wav"]
+    },
+    "back": {
+      "slap": ["nox-v1-hit-01.wav", "nox-v1-hit-short-09.wav", "nox-v1-hit-short-11.wav", "nox-v1-hit-short-12.wav", "nox-v1-hit-short-08.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-effort-32.wav", "cici-2-jump-3.wav"],
+      "pinch": ["nox-v1-effort-19.wav", "nox-v1-effort-06.wav", "nox-v1-effort-17.wav", "nox-v1-effort-04.wav", "nox-v1-effort-12.wav", "gruntwork-33.wav", "nox-v2-pain-01.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-sigh-06.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-01-take2.wav", "nox-v1-breath-frozen-sequence-01-take1.wav", "nox-v1-breath-moderate-sequence-08-take3.wav", "nox-v1-reflexion-mouth-close-07.wav", "nox-v1-sigh-05.wav", "nox-v1-reflexion-mouth-close-03.wav", "nox-v1-nod-01.wav", "nox-v1-reflexion-mouth-close-13.wav", "nox-v1-nod-04.wav", "gruntwork-31.wav"]
+    },
+    "hip": {
+      "slap": ["nox-v1-hit-short-07.wav", "nox-v1-hit-short-06.wav", "skyrae-05.wav", "skyrae-06.wav", "nox-v1-breath-shocked-01.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-gasp-06.wav", "gruntwork-21.wav", "gruntwork-04.wav", "gruntwork-14.wav"],
+      "pinch": ["gruntwork-13.wav", "gruntwork-23.wav", "gruntwork-34.wav", "gruntwork-36.wav", "gruntwork-24.wav", "nox-v1-pain-07.wav", "nox-v1-breath-shocked-10.wav", "nox-v1-reflexion-mouth-open-02.wav", "nox-v2-reflexion-mouth-open-05.wav", "nox-v2-reflexion-mouth-close-01.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-05-take2.wav", "nox-v1-breath-strong-sequence-02-take4.wav", "nox-v1-breath-moderate-sequence-02-take5.wav", "nox-v1-breath-moderate-sequence-07-take4.wav", "nox-v2-reflexion-mouth-close-02.wav", "nox-v2-reflexion-mouth-close-07.wav", "nox-v2-reflexion-mouth-close-04.wav", "nox-v2-reflexion-mouth-open-02.wav", "nox-v2-reflexion-mouth-close-03.wav", "gruntwork-28.wav"]
+    },
+    "glutes": {
+      "slap": ["cici-2-1.wav", "cici-2-2.wav", "skyrae-03.wav", "skyrae-02.wav", "skyrae-01.wav", "skyrae-04.wav", "nox-v1-breath-gasp-01.wav", "montreal-53-surprise.wav", "montreal-46-surprise.wav", "gruntwork-26.wav"],
+      "pinch": ["gruntwork-32.wav", "gruntwork-09.wav", "gruntwork-05.wav", "gruntwork-11.wav", "gruntwork-16.wav", "montreal-60-surprise.wav", "montreal-58-surprise.wav", "nox-v2-reflexion-mouth-open-04.wav", "nox-v2-reflexion-mouth-open-06.wav", "nox-v2-reflexion-mouth-open-01.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-07-take3.wav", "nox-v1-breath-strong-sequence-02-take3.wav", "nox-v1-breath-strong-sequence-01-take1.wav", "nox-v2-reflexion-mouth-close-05.wav", "nox-v2-reflexion-mouth-close-09.wav", "nox-v2-reflexion-mouth-open-03.wav", "nox-v2-reflexion-mouth-close-08.wav", "nox-v2-reflexion-mouth-close-06.wav", "vocalsound-f0872-0-sigh.wav", "vocalsound-f0281-0-sigh.wav"]
+    },
+    "shoulder": {
+      "slap": ["cici-2-3.wav", "nox-v2-hit-short-10.wav", "nox-v2-hit-short-04.wav", "nox-v2-hit-02.wav", "nox-v2-hit-01.wav", "nox-v2-hit-short-06.wav", "montreal-45-surprise.wav", "nox-v2-breath-gasp-01.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav"],
+      "pinch": ["gruntwork-07.wav", "gruntwork-29.wav", "gruntwork-35.wav", "gruntwork-30.wav", "gruntwork-03.wav", "nox-v1-pain-01.wav", "nox-v1-pain-05.wav", "nox-v2-breath-gasp-02.wav", "nox-v1-breath-shocked-02.wav", "vocalsound-f0232-0-sigh.wav"],
+      "press": ["nox-v1-breath-strong-sequence-02-take5.wav", "nox-v1-breath-nose-single-01.wav", "nox-v1-breath-moderate-sequence-01-take3.wav", "vocalsound-f0592-2-sigh.wav", "vocalsound-f0117-0-sigh.wav", "vocalsound-f0274-0-sigh.wav", "vocalsound-f1274-0-sigh.wav", "vocalsound-f1219-0-sigh.wav", "vocalsound-f1261-0-sigh.wav", "gruntwork-02.wav"]
+    },
+    "upperArm": {
+      "slap": ["nox-v2-hit-04.wav", "nox-v2-hit-short-01.wav", "nox-v2-hit-short-03.wav", "nox-v2-hit-03.wav", "nox-v2-hit-short-02.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-shocked-03.wav", "gruntwork-10.wav", "gruntwork-12.wav", "gruntwork-25.wav"],
+      "pinch": ["gruntwork-27.wav", "gruntwork-08.wav", "gruntwork-15.wav", "gruntwork-01.wav", "gruntwork-17.wav", "gruntwork-06.wav", "nox-v1-pain-04.wav", "nox-v1-pain-06.wav", "nox-v1-breath-gasp-09.wav", "vocalsound-f0085-0-sigh.wav"],
+      "press": ["nox-v1-breath-strong-sequence-01-take5.wav", "nox-v1-breath-moderate-sequence-02-take3.wav", "nox-v1-breath-moderate-sequence-09-take1.wav", "vocalsound-f0933-0-sigh.wav", "vocalsound-f0614-0-sigh.wav", "vocalsound-f0810-0-sigh.wav", "vocalsound-f0961-0-sigh.wav", "vocalsound-f0797-0-sigh.wav", "vocalsound-f0165-0-sigh.wav", "nox-v2-effort-04.wav"]
+    },
+    "forearm": {
+      "slap": ["nox-v2-hit-short-07.wav", "nox-v2-hit-short-08.wav", "nox-v2-hit-short-09.wav", "nox-v2-hit-short-05.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-05.wav", "cici-3-jump-2.wav", "nox-v2-effort-06.wav", "nox-v1-pain-02.wav"],
+      "pinch": ["nox-v2-effort-10.wav", "cici-3-jump-1.wav", "cici-3-attack-3.wav", "nox-v2-effort-03.wav", "nox-v2-effort-01.wav", "nox-v2-effort-05.wav", "nox-v1-pain-03.wav", "nox-v1-pain-08.wav", "nox-v1-breath-shocked-08.wav", "nox-v1-breath-gasp-02.wav"],
+      "press": ["nox-v1-breath-strong-sequence-01-take4.wav", "nox-v1-breath-moderate-sequence-01-take4.wav", "nox-v1-breath-moderate-sequence-02-take1.wav", "vocalsound-f0437-0-sigh.wav", "vocalsound-f1154-0-sigh.wav", "vocalsound-f0830-0-sigh.wav", "vocalsound-f0311-0-sigh.wav", "vocalsound-f0463-0-sigh.wav", "vocalsound-f0405-0-sigh.wav", "nox-v2-effort-02.wav"]
+    },
+    "hand": {
+      "slap": ["nox-v1-hit-short-02.wav", "nox-v1-hit-short-19.wav", "nox-v1-hit-short-22.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-breath-shocked-01.wav", "montreal-60-pain.wav"],
+      "pinch": ["nox-v2-effort-07.wav", "cici-3-jump-3.wav", "nox-v2-effort-09.wav", "nox-v2-effort-11.wav", "montreal-58-pain.wav", "nox-v2-pain-03.wav", "nox-v2-pain-02.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-gasp-06.wav", "nox-v1-breath-shocked-10.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-01-take4.wav", "nox-v1-breath-moderate-sequence-08-take5.wav", "nox-v1-breath-moderate-sequence-05-take4.wav", "vocalsound-f0294-0-sigh.wav", "vocalsound-f1189-0-sigh.wav", "vocalsound-f0622-0-sigh.wav", "vocalsound-f0229-0-sigh.wav", "vocalsound-f0581-3-sigh.wav", "vocalsound-f0569-0-sigh.wav", "vocalsound-f1265-0-sigh.wav"]
+    },
+    "thigh": {
+      "slap": ["nox-v1-hit-short-16.wav", "nox-v1-hit-short-05.wav", "nox-v1-hit-03.wav", "nox-v1-hit-short-15.wav", "nox-v1-hit-short-18.wav", "nox-v1-breath-gasp-01.wav", "montreal-53-surprise.wav", "cici-3-attack-2.wav", "nox-v2-effort-12.wav", "nox-v2-effort-08.wav"],
+      "pinch": ["cici-3-attack-1.wav", "nox-v1-effort-25.wav", "nox-v1-effort-26.wav", "nox-v1-effort-34.wav", "nox-v1-effort-33.wav", "nox-v2-pain-04.wav", "montreal-46-surprise.wav", "vocalsound-f0607-3-sigh.wav", "vocalsound-f1141-0-sigh.wav", "vocalsound-f0631-0-sigh.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take4.wav", "nox-v1-breath-moderate-sequence-08-take2.wav", "nox-v1-breath-moderate-sequence-05-take5.wav", "nox-v1-breath-single-09.wav", "vocalsound-f0978-0-sigh.wav", "vocalsound-f0593-0-sigh.wav", "vocalsound-f0585-0-sigh.wav", "vocalsound-f1288-1-sigh.wav", "vocalsound-f0499-0-sigh.wav", "nox-v1-effort-09.wav"]
+    },
+    "lowerLeg": {
+      "slap": ["nox-v1-hit-short-20.wav", "nox-v1-hit-short-17.wav", "nox-v1-hit-short-10.wav", "nox-v1-hit-short-04.wav", "nox-v1-hit-short-21.wav", "montreal-60-surprise.wav", "montreal-58-surprise.wav", "montreal-45-surprise.wav", "nox-v1-effort-29.wav", "nox-v1-effort-15.wav"],
+      "pinch": ["cici-2-attack-3.wav", "nox-v1-effort-22.wav", "nox-v1-effort-28.wav", "cici-2-jump-2.wav", "nox-v1-effort-35.wav", "nox-v1-effort-21.wav", "nox-v2-pain-05.wav", "nox-v2-pain-01.wav", "nox-v2-breath-gasp-01.wav", "vocalsound-f1137-0-sigh.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-09-take5.wav", "nox-v1-breath-single-10.wav", "nox-v1-breath-moderate-sequence-09-take2.wav", "vocalsound-f1061-0-sigh.wav", "vocalsound-f0109-0-sigh.wav", "vocalsound-f0511-0-sigh.wav", "vocalsound-f0739-0-sigh.wav", "vocalsound-f0816-0-sigh.wav", "vocalsound-f0149-0-sigh.wav", "nox-v1-effort-03.wav"]
+    },
+    "foot": {
+      "slap": ["nox-v1-hit-02.wav", "nox-v1-hit-short-01.wav", "nox-v1-hit-short-13.wav", "nox-v1-hit-short-03.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav", "nox-v2-breath-gasp-02.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-pain-07.wav"],
+      "pinch": ["cici-2-jump-1.wav", "nox-v1-effort-10.wav", "nox-v1-effort-08.wav", "cici-2-attack-2.wav", "nox-v1-pain-01.wav", "nox-v1-pain-05.wav", "nox-v1-pain-04.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-gasp-09.wav", "nox-v1-breath-shocked-05.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-04-take2.wav", "nox-v1-breath-single-05.wav", "nox-v1-breath-single-11.wav", "vocalsound-f0122-0-sigh.wav", "vocalsound-f0302-0-sigh.wav", "vocalsound-f0147-0-sigh.wav", "vocalsound-f1204-0-sigh.wav", "vocalsound-f1042-0-sigh.wav", "vocalsound-f0236-0-sigh.wav", "vocalsound-f1244-0-sigh.wav"]
+    }
+  },
+  "ciciMature": {
+    "face": {
+      "slap": ["nox-v2-hit-03.wav", "nox-v2-hit-short-06.wav", "nox-v2-hit-short-09.wav", "nox-v2-hit-short-05.wav", "nox-v2-breath-gasp-02.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav", "nox-v2-breath-gasp-01.wav", "montreal-46-surprise.wav", "nox-v2-pain-02.wav"],
+      "pinch": ["cici-3-attack-1.wav", "nox-v2-effort-10.wav", "nox-v2-effort-07.wav", "nox-v2-pain-01.wav", "nox-v2-pain-05.wav", "nox-v2-pain-03.wav", "nox-v2-pain-04.wav", "montreal-60-surprise.wav", "montreal-45-surprise.wav", "montreal-53-surprise.wav"],
+      "press": ["nox-v1-breath-strong-sequence-01-take3.wav", "nox-v1-breath-strong-sequence-01-take1.wav", "nox-v1-breath-single-05.wav", "nox-v2-reflexion-mouth-open-03.wav", "nox-v2-reflexion-mouth-open-02.wav", "nox-v2-reflexion-mouth-close-03.wav", "nox-v2-reflexion-mouth-close-02.wav", "nox-v2-reflexion-mouth-close-07.wav", "nox-v2-reflexion-mouth-close-08.wav", "nox-v2-reflexion-mouth-open-01.wav"]
+    },
+    "scalp": {
+      "slap": ["nox-v2-hit-short-07.wav", "nox-v2-hit-short-01.wav", "nox-v2-hit-02.wav", "montreal-58-surprise.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-shocked-01.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-gasp-01.wav"],
+      "pinch": ["nox-v2-effort-01.wav", "cici-3-attack-3.wav", "cici-3-jump-3.wav", "cici-3-jump-2.wav", "montreal-60-pain.wav", "montreal-58-pain.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-gasp-02.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-breath-shocked-03.wav"],
+      "press": ["nox-v1-breath-single-04.wav", "nox-v1-breath-moderate-sequence-03-take2.wav", "nox-v1-breath-moderate-sequence-09-take4.wav", "nox-v2-reflexion-mouth-close-06.wav", "nox-v2-reflexion-mouth-open-04.wav", "nox-v2-reflexion-mouth-open-05.wav", "nox-v2-reflexion-mouth-close-05.wav", "nox-v2-reflexion-mouth-close-01.wav", "nox-v2-reflexion-mouth-open-06.wav", "nox-v2-reflexion-mouth-close-09.wav"]
+    },
+    "neck": {
+      "slap": ["nox-v2-hit-short-08.wav", "nox-v2-hit-short-03.wav", "nox-v2-hit-short-02.wav", "nox-v2-hit-01.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-breath-shocked-10.wav", "nox-v1-pain-06.wav"],
+      "pinch": ["nox-v2-effort-05.wav", "nox-v2-effort-04.wav", "nox-v2-effort-12.wav", "nox-v2-effort-03.wav", "nox-v1-pain-08.wav", "nox-v1-pain-01.wav", "nox-v1-pain-04.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-gasp-06.wav", "nox-v1-breath-shocked-08.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take2.wav", "nox-v1-breath-moderate-sequence-06-take3.wav", "nox-v1-breath-moderate-sequence-08-take3.wav", "nox-v2-reflexion-mouth-close-04.wav", "nox-v1-nod-05.wav", "nox-v1-reflexion-mouth-close-06.wav", "nox-v1-sigh-06.wav", "nox-v1-nod-06.wav", "nox-v2-effort-06.wav", "nox-v2-effort-11.wav"]
+    },
+    "chest": {
+      "slap": ["nox-v2-hit-04.wav", "nox-v2-hit-short-10.wav", "nox-v2-hit-short-04.wav", "skyrae-02.wav", "nox-v1-breath-gasp-09.wav", "nox-v2-breath-gasp-02.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav", "nox-v2-effort-02.wav", "nox-v2-effort-09.wav"],
+      "pinch": ["cici-3-jump-1.wav", "nox-v2-effort-08.wav", "cici-3-attack-2.wav", "gruntwork-25.wav", "nox-v1-pain-03.wav", "nox-v1-pain-07.wav", "nox-v2-breath-gasp-01.wav", "montreal-46-surprise.wav", "nox-v1-reflexion-mouth-close-01.wav", "nox-v1-sigh-08.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-07-take3.wav", "nox-v1-breath-moderate-sequence-07-take4.wav", "nox-v1-breath-frozen-sequence-02-take5.wav", "nox-v1-breath-moderate-sequence-06-take5.wav", "nox-v1-sigh-13.wav", "nox-v1-nod-02.wav", "nox-v1-sigh-05.wav", "nox-v1-reflexion-mouth-close-07.wav", "gruntwork-08.wav", "gruntwork-09.wav"]
+    },
+    "abdomen": {
+      "slap": ["skyrae-06.wav", "skyrae-05.wav", "skyrae-01.wav", "montreal-60-surprise.wav", "montreal-45-surprise.wav", "montreal-53-surprise.wav", "gruntwork-04.wav", "gruntwork-15.wav", "gruntwork-35.wav", "gruntwork-30.wav"],
+      "pinch": ["gruntwork-12.wav", "gruntwork-10.wav", "gruntwork-28.wav", "gruntwork-13.wav", "gruntwork-02.wav", "gruntwork-05.wav", "nox-v1-pain-02.wav", "montreal-58-surprise.wav", "nox-v1-reflexion-mouth-close-14.wav", "nox-v1-sigh-01.wav"],
+      "press": ["nox-v1-breath-strong-sequence-02-take4.wav", "nox-v1-breath-single-12.wav", "nox-v1-breath-moderate-sequence-08-take4.wav", "nox-v1-sigh-02.wav", "nox-v1-reflexion-mouth-close-03.wav", "nox-v1-nod-07.wav", "nox-v1-reflexion-mouth-close-09.wav", "gruntwork-21.wav", "gruntwork-01.wav", "gruntwork-26.wav"]
+    },
+    "back": {
+      "slap": ["skyrae-04.wav", "skyrae-03.wav", "nox-v1-hit-short-04.wav", "nox-v1-hit-short-12.wav", "nox-v1-hit-short-07.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-gasp-05.wav", "gruntwork-34.wav", "gruntwork-24.wav"],
+      "pinch": ["gruntwork-23.wav", "gruntwork-32.wav", "gruntwork-17.wav", "gruntwork-07.wav", "gruntwork-33.wav", "gruntwork-31.wav", "nox-v1-pain-05.wav", "nox-v1-breath-shocked-01.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-nod-01.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-01-take1.wav", "nox-v1-breath-strong-sequence-02-take1.wav", "nox-v1-breath-nose-fast-sequence-02-take2.wav", "nox-v1-reflexion-mouth-close-08.wav", "nox-v1-reflexion-mouth-close-10.wav", "nox-v1-sigh-15.wav", "nox-v1-reflexion-mouth-close-15.wav", "nox-v1-sigh-03.wav", "nox-v1-reflexion-mouth-close-04.wav", "gruntwork-27.wav"]
+    },
+    "hip": {
+      "slap": ["nox-v1-hit-short-14.wav", "nox-v1-hit-short-17.wav", "nox-v1-hit-short-11.wav", "nox-v1-hit-short-05.wav", "nox-v1-breath-gasp-01.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-gasp-02.wav", "gruntwork-03.wav", "gruntwork-29.wav", "gruntwork-16.wav"],
+      "pinch": ["gruntwork-14.wav", "gruntwork-36.wav", "gruntwork-06.wav", "gruntwork-11.wav", "cici-2-attack-1.wav", "nox-v2-pain-02.wav", "nox-v1-breath-shocked-06.wav", "nox-v1-reflexion-mouth-close-05.wav", "nox-v1-reflexion-mouth-open-01.wav", "nox-v1-sigh-07.wav"],
+      "press": ["nox-v1-breath-strong-sequence-01-take4.wav", "nox-v1-breath-moderate-sequence-04-take3.wav", "nox-v1-breath-moderate-sequence-07-take2.wav", "nox-v1-breath-moderate-sequence-01-take4.wav", "nox-v1-nod-03.wav", "nox-v1-reflexion-mouth-open-02.wav", "nox-v1-nod-04.wav", "nox-v1-reflexion-mouth-close-02.wav", "nox-v1-reflexion-mouth-close-12.wav", "nox-v1-effort-26.wav"]
+    },
+    "glutes": {
+      "slap": ["cici-3-1.wav", "cici-3-2.wav", "nox-v1-hit-short-10.wav", "nox-v1-hit-short-09.wav", "nox-v1-hit-01.wav", "nox-v1-hit-short-01.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-breath-gasp-04.wav", "nox-v1-effort-27.wav"],
+      "pinch": ["nox-v1-effort-01.wav", "nox-v1-effort-12.wav", "nox-v1-effort-23.wav", "nox-v1-effort-31.wav", "nox-v1-effort-04.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-reflexion-mouth-close-13.wav", "nox-v1-reflexion-mouth-close-11.wav", "nox-v1-reflexion-mouth-open-05.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-05-take5.wav", "nox-v1-breath-single-08.wav", "nox-v1-breath-moderate-sequence-01-take2.wav", "nox-v1-sigh-04.wav", "nox-v1-sigh-12.wav", "nox-v1-sigh-14.wav", "nox-v1-reflexion-mouth-open-04.wav", "nox-v1-reflexion-mouth-open-03.wav", "vocalsound-f1074-0-sigh.wav", "vocalsound-f1288-0-sigh.wav"]
+    },
+    "shoulder": {
+      "slap": ["nox-v1-hit-short-22.wav", "nox-v1-hit-short-13.wav", "nox-v1-hit-02.wav", "nox-v1-hit-03.wav", "nox-v1-hit-short-06.wav", "nox-v1-breath-shocked-10.wav", "nox-v1-breath-shocked-05.wav", "nox-v1-breath-gasp-06.wav", "nox-v1-breath-shocked-08.wav", "nox-v1-effort-10.wav"],
+      "pinch": ["nox-v1-effort-34.wav", "nox-v1-effort-07.wav", "nox-v1-effort-20.wav", "nox-v1-effort-30.wav", "nox-v1-effort-17.wav", "nox-v2-pain-01.wav", "nox-v2-pain-05.wav", "nox-v1-breath-gasp-09.wav", "nox-v2-breath-gasp-02.wav", "vocalsound-f0974-0-sigh.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-02-take4.wav", "nox-v1-breath-moderate-sequence-01-take1.wav", "nox-v1-breath-strong-sequence-02-take5.wav", "vocalsound-f0890-0-sigh.wav", "vocalsound-f0296-0-sigh.wav", "vocalsound-f0254-0-sigh.wav", "vocalsound-f0236-0-sigh.wav", "vocalsound-f0052-0-sigh.wav", "vocalsound-f0916-0-sigh.wav", "nox-v1-effort-16.wav"]
+    },
+    "upperArm": {
+      "slap": ["cici-3-3.wav", "nox-v1-hit-short-21.wav", "nox-v1-hit-short-18.wav", "nox-v1-hit-short-16.wav", "nox-v1-hit-short-19.wav", "nox-v1-hit-short-03.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-breath-gasp-03.wav", "nox-v1-effort-35.wav", "nox-v1-effort-25.wav"],
+      "pinch": ["nox-v1-effort-21.wav", "nox-v1-effort-22.wav", "nox-v1-effort-19.wav", "cici-2-attack-2.wav", "nox-v1-effort-08.wav", "nox-v1-effort-02.wav", "nox-v2-pain-03.wav", "nox-v2-pain-04.wav", "nox-v2-breath-gasp-01.wav", "vocalsound-f0978-0-sigh.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-02-take4.wav", "nox-v1-breath-frozen-sequence-02-take1.wav", "nox-v1-breath-frozen-sequence-01-take3.wav", "vocalsound-f1264-0-sigh.wav", "vocalsound-f0378-0-sigh.wav", "vocalsound-f0067-0-sigh.wav", "vocalsound-f0517-0-sigh.wav", "vocalsound-f0480-0-sigh.wav", "vocalsound-f0373-0-sigh.wav", "cici-2-attack-3.wav"]
+    },
+    "forearm": {
+      "slap": ["nox-v1-hit-short-02.wav", "nox-v1-hit-short-15.wav", "nox-v1-hit-short-08.wav", "nox-v1-hit-short-20.wav", "montreal-46-surprise.wav", "montreal-60-surprise.wav", "montreal-45-surprise.wav", "nox-v1-effort-11.wav", "nox-v1-effort-29.wav", "montreal-60-pain.wav"],
+      "pinch": ["nox-v1-effort-18.wav", "nox-v1-effort-14.wav", "cici-2-jump-3.wav", "nox-v1-effort-33.wav", "nox-v1-effort-06.wav", "nox-v1-effort-13.wav", "montreal-58-pain.wav", "nox-v1-pain-06.wav", "montreal-53-surprise.wav", "montreal-58-surprise.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-08-take5.wav", "nox-v1-breath-moderate-sequence-01-take5.wav", "nox-v1-breath-moderate-sequence-02-take3.wav", "vocalsound-f1217-0-sigh.wav", "vocalsound-f0468-0-sigh.wav", "vocalsound-f0964-0-sigh.wav", "vocalsound-f1068-0-sigh.wav", "vocalsound-f0889-0-sigh.wav", "vocalsound-f1149-0-sigh.wav", "nox-v1-effort-09.wav"]
+    },
+    "hand": {
+      "slap": ["nox-v2-hit-03.wav", "nox-v2-hit-short-06.wav", "nox-v2-hit-short-09.wav", "nox-v1-breath-gasp-07.wav", "nox-v1-breath-shocked-04.wav", "nox-v1-breath-gasp-05.wav", "nox-v1-breath-shocked-01.wav", "nox-v1-breath-shocked-07.wav", "nox-v1-breath-gasp-01.wav", "nox-v1-pain-08.wav"],
+      "pinch": ["nox-v1-effort-32.wav", "cici-2-jump-1.wav", "cici-2-jump-2.wav", "nox-v1-effort-05.wav", "nox-v1-pain-01.wav", "nox-v1-pain-04.wav", "nox-v1-pain-03.wav", "nox-v1-breath-shocked-02.wav", "nox-v1-breath-gasp-02.wav", "nox-v1-breath-shocked-06.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-05-take4.wav", "nox-v1-breath-moderate-sequence-02-take1.wav", "nox-v1-breath-single-09.wav", "vocalsound-f0669-0-sigh.wav", "vocalsound-f1276-0-sigh.wav", "vocalsound-f1073-1-sigh.wav", "vocalsound-f0710-0-sigh.wav", "vocalsound-f0511-0-sigh.wav", "vocalsound-f0310-0-sigh.wav", "vocalsound-f0182-0-sigh.wav"]
+    },
+    "thigh": {
+      "slap": ["nox-v2-hit-short-05.wav", "nox-v2-hit-short-07.wav", "nox-v2-hit-short-01.wav", "nox-v2-hit-02.wav", "nox-v2-hit-short-08.wav", "nox-v1-breath-shocked-03.wav", "nox-v1-breath-shocked-09.wav", "nox-v1-effort-15.wav", "nox-v1-effort-24.wav", "nox-v1-effort-28.wav"],
+      "pinch": ["nox-v1-effort-03.wav", "cici-3-attack-1.wav", "nox-v2-effort-10.wav", "nox-v2-effort-07.wav", "nox-v2-effort-01.wav", "nox-v1-pain-07.wav", "nox-v1-breath-gasp-04.wav", "vocalsound-f0858-0-sigh.wav", "vocalsound-f0458-0-sigh.wav", "vocalsound-f1055-0-sigh.wav"],
+      "press": ["nox-v1-breath-strong-sequence-02-take3.wav", "nox-v1-breath-moderate-sequence-08-take1.wav", "nox-v1-breath-frozen-sequence-01-take2.wav", "nox-v1-breath-single-11.wav", "vocalsound-f1073-0-sigh.wav", "vocalsound-f0241-0-sigh.wav", "vocalsound-f1009-0-sigh.wav", "vocalsound-f0590-0-sigh.wav", "vocalsound-f0369-0-sigh.wav", "cici-3-attack-3.wav"]
+    },
+    "lowerLeg": {
+      "slap": ["nox-v2-hit-short-03.wav", "nox-v2-hit-short-02.wav", "nox-v2-hit-01.wav", "nox-v2-hit-04.wav", "nox-v2-hit-short-10.wav", "nox-v1-breath-gasp-03.wav", "nox-v1-breath-gasp-08.wav", "nox-v1-breath-shocked-10.wav", "cici-3-jump-3.wav", "cici-3-jump-2.wav"],
+      "pinch": ["nox-v2-effort-05.wav", "nox-v2-effort-04.wav", "nox-v2-effort-12.wav", "nox-v2-effort-03.wav", "nox-v2-effort-06.wav", "nox-v2-effort-11.wav", "nox-v1-pain-02.wav", "nox-v1-pain-05.wav", "nox-v1-breath-shocked-05.wav", "vocalsound-f0336-0-sigh.wav"],
+      "press": ["nox-v1-breath-moderate-sequence-02-take5.wav", "nox-v1-breath-strong-sequence-01-take5.wav", "nox-v1-breath-moderate-sequence-09-take5.wav", "vocalsound-f0229-0-sigh.wav", "vocalsound-f0368-0-sigh.wav", "vocalsound-f1176-0-sigh.wav", "vocalsound-f0676-0-sigh.wav", "vocalsound-f0465-0-sigh.wav", "vocalsound-f0629-0-sigh.wav", "nox-v2-effort-02.wav"]
+    },
+    "foot": {
+      "slap": ["nox-v2-hit-short-04.wav", "skyrae-02.wav", "skyrae-06.wav", "skyrae-05.wav", "nox-v1-breath-gasp-06.wav", "nox-v1-breath-shocked-08.wav", "nox-v1-breath-gasp-09.wav", "nox-v2-breath-gasp-02.wav", "nox-v2-breath-gasp-04.wav", "nox-v2-pain-02.wav"],
+      "pinch": ["nox-v2-effort-09.wav", "cici-3-jump-1.wav", "nox-v2-effort-08.wav", "cici-3-attack-2.wav", "nox-v2-pain-01.wav", "nox-v2-pain-05.wav", "nox-v2-pain-03.wav", "nox-v2-breath-gasp-03.wav", "nox-v2-breath-gasp-01.wav", "montreal-46-surprise.wav"],
+      "press": ["nox-v1-breath-frozen-sequence-01-take5.wav", "nox-v1-breath-moderate-sequence-06-take1.wav", "nox-v1-breath-single-13.wav", "vocalsound-f0311-0-sigh.wav", "vocalsound-f0927-0-sigh.wav", "vocalsound-f0512-0-sigh.wav", "vocalsound-f0066-0-sigh.wav", "vocalsound-f0736-0-sigh.wav", "vocalsound-f0930-0-sigh.wav", "vocalsound-f0990-0-sigh.wav"]
+    }
+  }
+}

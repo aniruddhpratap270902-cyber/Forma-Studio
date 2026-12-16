@@ -11,6 +11,8 @@ export class Cloth {
       if(!unique.has(key)){unique.set(key,points.length/3);points.push(vertices[i],vertices[i+1],vertices[i+2]);}
       source.push(unique.get(key));
     }
+    this.sourceVertex=new Uint32Array(points.length/3);
+    source.forEach((particle,vertex)=>{this.sourceVertex[particle]=vertex;});
     this.initial=Float32Array.from(points);
     this.pattern=Uint32Array.from(indices,i=>source[i]);
     this.settings={...defaults};
@@ -31,6 +33,7 @@ export class Cloth {
     for(let i=0;i<n;i++){const r=root(i);tops[r]=Math.max(tops[r],this.rest[3*i+1]);}
     this.panel=parent.map((_,i)=>root(i));
     this.free=Float32Array.from(parent,(_,i)=>this.rest[3*i+1]>tops[root(i)]-.022?0:1);
+    this.initialFree=this.free.slice();
     this.updateSupport();
     this.tension=0;
   }
@@ -53,6 +56,12 @@ export class Cloth {
       }
     }
     this.structural=a.length;
+    this.neighbors=Array.from({length:this.origin.length},()=>[]);
+    for(let i=0;i<this.structural;i++){
+      this.neighbors[a[i]].push(b[i]);this.neighbors[b[i]].push(a[i]);
+    }
+    this.corners=Array.from({length:this.origin.length},()=>[]);
+    this.faces.forEach((id,corner)=>this.corners[id].push(corner));
     this.lips=[];
     if(!this.damage)this.originalBoundary=boundaries;
     else for(let i=0;i<this.structural;i++){
@@ -64,20 +73,87 @@ export class Cloth {
     this.a=Uint32Array.from(a); this.b=Uint32Array.from(b); this.length=Float32Array.from(length);
     this.heat=new Float32Array(this.rest.length/3);
     this.clearance=this.heat.map((_,i)=>Math.min(0,this.field.sample(this.rest[3*i],this.rest[3*i+1],this.rest[3*i+2],this.gradient)-.002));
+    // Close-fitting regions slide less on the body than loose hems.
+    this.fitted=this.heat.map((_,i)=>{
+      const j=i*3,d=this.field.sample(this.rest[j],this.rest[j+1],this.rest[j+2],this.gradient);
+      return Math.max(0,Math.min(1,1-d/.035));
+    });
     this.contact=new Float32Array(this.heat.length);
     this.revision=(this.revision||0)+1;
   }
   updateSupport(){
-    // Once a panel is torn, only its pins, surviving seams and contact
-    // support it. A dangling flap can swing and a severed piece can fall.
-    const torn=new Set();
-    for(let i=this.initial.length/3;i<this.origin.length;i++)
-      torn.add(this.panel[this.origin[i]]);
-    this.support=Float32Array.from(this.origin,id=>torn.has(this.panel[id])?0:1);
+    // Pose changes carry attached islands only. Released cloth stays in world space.
+    this.attached=new Uint8Array(this.origin.length);
+    const pending=[];
+    for(let i=0;i<this.free.length;i++)if(!this.free[i]){this.attached[i]=1;pending.push(i);}
+    while(pending.length){
+      for(const next of this.neighbors[pending.pop()]){
+        if(!this.attached[next]){this.attached[next]=1;pending.push(next);}
+      }
+    }
+    // A slit releases tension locally. Measure along surviving edges so
+    // folds and separate layers cannot transfer support across the gap.
+    const reach=.095, distance=new Float32Array(this.origin.length).fill(reach);
+    const release=i=>{if(distance[i]>0){distance[i]=0;pending.push(i);}};
+    for(const i of this.lips)release(i);
+    for(let i=0;i<this.initialFree.length;i++)if(!this.initialFree[i] && this.free[i])release(i);
+    const r=this.rest;
+    for(let q=0;q<pending.length;q++){
+      const i=pending[q],j=3*i;
+      for(const v of this.neighbors[i]){
+        const k=3*v;
+        const d=distance[i]+Math.hypot(r[j]-r[k],r[j+1]-r[k+1],r[j+2]-r[k+2]);
+        if(d<distance[v]-1e-6){distance[v]=d;pending.push(v);}
+      }
+    }
+    this.support=distance.map((d,i)=>{
+      const t=Math.min(1,d/reach);
+      return this.attached[i]*t*t*(3-2*t);
+    });
+    // Coarse triangles can cross a curved surface even with both endpoints
+    // clear. Only the loosened band needs extra contact samples.
+    this.contactEdges=[];
+    if(this.damage)for(let i=0;i<this.structural;i++){
+      const a=this.a[i],b=this.b[i];
+      if(!this.attached[a] || (distance[a]>=reach && distance[b]>=reach))continue;
+      const x=3*a,y=3*b;
+      const clearance=this.field.sample((r[x]+r[y])*.5,(r[x+1]+r[y+1])*.5,(r[x+2]+r[y+2])*.5,this.gradient);
+      // Do not pry apart a folded or layered panel on a saved refit.
+      if(clearance>0)this.contactEdges.push({i,clearance:Math.min(.008,clearance)});
+    }
+  }
+  remember(){
+    this.history.push(this.snapshot());
+    if(this.history.length>8)this.history.shift();
+  }
+  releaseAttachment(handle,limit){
+    const {face,weights,target,start}=handle;
+    if(!start || Math.hypot(...target.map((v,k)=>v-start[k]))<.12*limit)return false;
+    // Walk only the grabbed side of the current mesh. A nearby loose flap
+    // cannot undo a pin across an open tear or on a separate garment.
+    const id=this.faces[3*face+weights.indexOf(Math.max(...weights))];
+    const pending=[id],seen=new Set(pending),pins=[];
+    const r=this.rest,j=3*id;
+    while(pending.length){
+      const current=pending.pop();
+      if(!this.free[current])pins.push(current);
+      for(const next of this.neighbors[current]){
+        if(seen.has(next))continue;
+        seen.add(next);
+        const k=3*next;
+        if(Math.hypot(r[k]-r[j],r[k+1]-r[j+1],r[k+2]-r[j+2])<=.12)pending.push(next);
+      }
+    }
+    if(!pins.length)return false;
+    this.remember();
+    for(const pin of pins)this.free[pin]=1;
+    this.damage++;
+    this.updateSupport();
+    return true;
   }
   snapshot(){
     return {pos:this.pos.slice(),prev:this.prev.slice(),rest:this.rest.slice(),free:this.free.slice(),
-      faces:this.faces.slice(),origin:this.origin.slice(),damage:this.damage};
+      faces:this.faces.slice(),origin:this.origin.slice(),attached:this.attached.slice(),damage:this.damage};
   }
   undo(){
     if(!this.history.length) return false;
@@ -89,17 +165,14 @@ export class Cloth {
   split(id,edge){
     const p=3*id,j=3*edge,r=this.rest, offsets=[];
     const dx=r[j]-r[p],dy=r[j+1]-r[p+1],dz=r[j+2]-r[p+2];
-    let total=0;
-    for(let i=0;i<this.faces.length;i+=3){
-      for(let k=0;k<3;k++){
-        if(this.faces[i+k]!==id) continue;
-        total++;
-        const a=3*this.faces[i+(k+1)%3],b=3*this.faces[i+(k+2)%3];
-        if((r[a]+r[b]-2*r[p])*dx+(r[a+1]+r[b+1]-2*r[p+1])*dy+(r[a+2]+r[b+2]-2*r[p+2])*dz>0) offsets.push(i+k);
-      }
+    const corners=this.corners[id];
+    for(const corner of corners){
+      const k=corner%3,i=corner-k;
+      const a=3*this.faces[i+(k+1)%3],b=3*this.faces[i+(k+2)%3];
+      if((r[a]+r[b]-2*r[p])*dx+(r[a+1]+r[b+1]-2*r[p+1])*dy+(r[a+2]+r[b+2]-2*r[p+2])*dz>0) offsets.push(corner);
     }
-    if(!offsets.length||offsets.length===total) return false;
-    this.history.push(this.snapshot()); if(this.history.length>8)this.history.shift();
+    if(!offsets.length||offsets.length===corners.length) return false;
+    this.remember();
     const copy=this.free.length;
     const lineage=new Uint32Array(copy+1);
     lineage.set(this.origin);lineage[copy]=this.origin[id];this.origin=lineage;
@@ -134,7 +207,8 @@ export class Cloth {
     const stretch=.16+.81*s.resistance*(1-.65*s.elasticity);
     const bend=.002+.18*s.stiffness**2*(.6+s.denier/120);
     const limit=.36+.85*s.elasticity+.002*s.denier;
-    this.heat.fill(0);let worst=0,broken=-1;
+    const canTear=this.cooldown<=0, strained=[];
+    this.heat.fill(0);let worst=0;
     for(let pass=0;pass<3;pass++){
       for(const g of this.handles.values()){
         const f=3*g.face,weights=g.weights;
@@ -153,10 +227,13 @@ export class Cloth {
         const d=Math.sqrt(dx*dx+dy*dy+dz*dz);
         if(d<1e-7)continue;
         const structural=i<this.structural;
-        if(structural && pass===0){
+        // A held target applies external strain even when the elastic
+        // projection subsequently pulls the fabric back toward its rest length.
+        if(structural && pass===0 && this.handles.size){
           const load=Math.max(0,(d-this.length[i])/(Math.max(.055,this.length[i])*limit));
+          worst=Math.max(worst,load);
           this.heat[a]=Math.max(this.heat[a],load);this.heat[b]=Math.max(this.heat[b],load);
-          if(load>worst){worst=load;broken=i;}
+          if(canTear && load>1)strained.push({edge:i,load});
         }
         const correction=(1-this.length[i]/d)*(structural?stretch:bend)/w;
         const ca=wa*correction,cb=wb*correction;
@@ -167,7 +244,8 @@ export class Cloth {
         if(!this.free[i])continue;
         const j=i*3,g=this.gradient,d=this.field.sample(p[j],p[j+1],p[j+2],g);
         this.contact[i]=Math.max(0,1-Math.abs(d)/.045);
-        const boundary=thickness+this.clearance[i];
+        const margin=this.attached[i] ? Math.min(.012,.9*(this.field.pitch??0)) : 0;
+        const boundary=thickness+Math.max(-.003,this.clearance[i])+margin*(1-this.support[i]);
         if(d<boundary){
           const norm=g[0]*g[0]+g[1]*g[1]+g[2]*g[2];
           const scale=Math.min(.012,(boundary-d)/Math.max(.25,norm));
@@ -176,14 +254,56 @@ export class Cloth {
             last[j+k]+=(p[j+k]-last[j+k])*s.friction*.24;
           }
         }
+        if(this.support[i] && !this.handles.size){
+          const fit=this.fitted[i]*.22*this.support[i];
+          for(let k=j;k<j+3;k++)p[k]+=(this.rest[k]-p[k])*fit;
+        }
+        const seat=this.seat;
+        if(seat && p[j]>seat.left && p[j]<seat.right && p[j+2]>seat.back && p[j+2]<seat.front &&
+           p[j+1]<seat.y+thickness && last[j+1]>=seat.y-.012){
+          p[j+1]=last[j+1]=seat.y+thickness;
+        }
         if(p[j+1]<thickness){p[j+1]=thickness;last[j+1]=thickness;}
       }
+      for(const {i,clearance} of this.contactEdges){
+        const a=this.a[i],b=this.b[i],x=3*a,y=3*b,g=this.gradient;
+        const count=this.free[a]+this.free[b];
+        if(!count)continue;
+        const d=this.field.sample((p[x]+p[y])*.5,(p[x+1]+p[y+1])*.5,(p[x+2]+p[y+2])*.5,g);
+        const gap=thickness+clearance-d;
+        if(gap<=0)continue;
+        const scale=2*Math.min(.009,gap)/count/Math.max(.5,Math.hypot(g[0],g[1],g[2]));
+        for(let k=0;k<3;k++){
+          const delta=g[k]*scale;
+          if(this.free[a]){p[x+k]+=delta;last[x+k]+=delta;}
+          if(this.free[b]){p[y+k]+=delta;last[y+k]+=delta;}
+        }
+      }
+    }
+    // Test the solved strain. Predicted positions include gravity and
+    // collision corrections that the constraint passes have not resolved.
+    for(let i=0;i<this.structural;i++){
+      const a=this.a[i],b=this.b[i],x=3*a,y=3*b;
+      const distance=Math.hypot(p[y]-p[x],p[y+1]-p[x+1],p[y+2]-p[x+2]);
+      const load=Math.max(0,(distance-this.length[i])/(Math.max(.055,this.length[i])*limit));
+      this.heat[a]=Math.max(this.heat[a],load);this.heat[b]=Math.max(this.heat[b],load);
+      worst=Math.max(worst,load);
+      if(canTear && load>1)strained.push({edge:i,load});
     }
     this.tension=worst;
-    if(worst>1 && this.cooldown<=0 && this.damage<128){
-      const a=this.a[broken],b=this.b[broken];
-      this.cooldown=.16;
-      return (this.free[a] && this.split(a,b)) || (this.free[b] && this.split(b,a));
+    if(canTear){
+      for(const handle of this.handles.values()){
+        if(this.releaseAttachment(handle,limit)){this.cooldown=.16;return true;}
+      }
+      // A stretched boundary edge can already be fully split. Let the next
+      // loaded seam fail instead of retrying the same edge every frame.
+      strained.sort((a,b)=>b.load-a.load);
+      for(const {edge} of strained){
+        const a=this.a[edge],b=this.b[edge];
+        if((this.free[a] && this.split(a,b)) || (this.free[b] && this.split(b,a))){
+          this.cooldown=.16;return true;
+        }
+      }
     }
     return false;
   }

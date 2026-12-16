@@ -1,1 +1,19 @@
-{"private":true,"scripts":{"test:fabric":"esbuild viewer/fabric.test.js --bundle --platform=node --format=esm --outfile=build/fabric-check.mjs && node build/fabric-check.mjs","bundle":"esbuild viewer/studio.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/studio.bundle.js"},"dependencies":{"three":"0.185.0","fflate":"0.8.2"},"devDependencies":{"esbuild":"0.25.12"}}
+{
+  "private": true,
+  "scripts": {
+    "test:fabric": "esbuild viewer/fabric.test.js --bundle --platform=node --format=esm --outfile=build/fabric-check.mjs && node build/fabric-check.mjs",
+    "bundle": "esbuild viewer/studio.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/studio.bundle.js && esbuild viewer/physiology-worker.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/physiology-worker.js",
+    "test:human": "node --test viewer/physiology.test.mjs && esbuild viewer/breath-field.test.js --bundle --platform=node --format=esm --outfile=build/breath-check.mjs && node build/breath-check.mjs",
+    "test:hair": "esbuild viewer/hair.test.js --bundle --platform=node --format=esm --outfile=build/hair-test.mjs && node build/hair-test.mjs",
+    "build:groom-exporter": "esbuild tools/export-groom.js --bundle --platform=node --format=esm --outfile=build/export-groom.mjs",
+    "test:hair-contact": "esbuild viewer/hair-contact.test.js --bundle --platform=node --format=esm --outfile=build/hair-contact.mjs && node build/hair-contact.mjs",
+    "test:fit": "esbuild viewer/bust-fit.test.js --bundle --platform=node --format=esm --outfile=build/fit-test.mjs && node build/fit-test.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "three": "0.185.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

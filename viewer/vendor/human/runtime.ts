@@ -5,7 +5,7 @@
 // Platform-neutral: no DOM, no GLTFLoader. Textures come from a pluggable loader
 // (TextureLoader on the web by default; see src/native/humanTextures.ts for React Native).
 import {
-  Bone, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Material, Matrix4, MeshStandardMaterial,
+  Bone, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Material, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial,
   Quaternion, RepeatWrapping, SRGBColorSpace, Skeleton, SkinnedMesh, Texture, TextureLoader, Vector3,
 } from 'three';
 import { gunzipSync } from 'fflate';
@@ -13,6 +13,11 @@ import { DETAIL_SLIDERS } from './sliders';
 import { GlbPrimitive, readGlb, toFloat } from './glb';
 import { clothingInfo } from './catalog';
 import { moodBlendshapes, MoodId } from '../mood';
+import { applyEyeLighting } from '../../character-lighting';
+import { refinePelvicMesh } from '../../pelvic-mesh';
+import { papillaProfiles } from '../../papilla';
+
+const papillaVariants = Object.values(papillaProfiles);
 
 // ---------------------------------------------------------------- config
 export interface HumanConfig {
@@ -50,7 +55,7 @@ export const DEFAULT_HUMAN: HumanConfig = {
   gender: 0.5, age: 0.15, muscle: 0.5, weight: 0.5, height: 0.5, proportions: 0.5, cupSize: 0.5, firmness: 0.5,
   african: 1 / 3, asian: 1 / 3, caucasian: 1 / 3, detail: {},
   skin: 'young_caucasian_female', skinTint: '#ffffff', eyes: 'brownlight', eyebrows: 'eyebrow001', eyebrowColor: '#3b2a1e',
-  eyelashes: 'eyelashes01', hair: 'bob02', hairColor: '#3b2a1e', clothes: ['female_casualsuit01', 'shoes01'],
+  eyelashes: 'eyelashes01', hair: null, hairColor: '#3b2a1e', clothes: ['female_casualsuit01', 'shoes01'],
 };
 
 // ---------------------------------------------------------------- package
@@ -244,9 +249,9 @@ export function humanAssetsFor(pkg: HumanPackage, config: Partial<HumanConfig>, 
   const textures: { key: string; nativeSize: number }[] = [
     { key: `skins/${c.skin}`, nativeSize: pkg.manifest.textureSizes.skin2k },
     { key: `eyes/${c.eyes}`, nativeSize: pkg.manifest.textureSizes.eyes },
-    { key: 'textures/skin-pores_n', nativeSize: 256 },
     { key: 'textures/skin-regions_r', nativeSize: 512 },
   ];
+  if (opts.normalMaps !== false) textures.push({ key: 'textures/skin-pores_n', nativeSize: 256 });
   for (const p of proxies) {
     if (p.texture) textures.push({ key: keyOf(p.texture), nativeSize: p.textureSize });
     if (p.normalTexture && opts.normalMaps !== false) textures.push({ key: keyOf(p.normalTexture), nativeSize: 1024 });
@@ -330,6 +335,34 @@ export function macroWeights(c: HumanConfig): Record<string, number> {
   return w;
 }
 
+// Relax the shape on the welded mesh so the fit, cloth collider, and exposed
+// body share the same contour. Keep the untouched part of the torso pinned.
+function smoothBust(pkg: HumanPackage, positions: Float32Array, weight: Float32Array) {
+  const ids = asU16(pkg.body.attributes._MH), faces = pkg.body.index;
+  const neighbors = new Map<number, Set<number>>();
+  for (let t = 0; t < faces.length; t += 3) {
+    for (let corner = 0; corner < 3; corner++) {
+      const id = ids[faces[t + corner]];
+      if (!weight[id]) continue;
+      let ring = neighbors.get(id);
+      if (!ring) neighbors.set(id, ring = new Set());
+      ring.add(ids[faces[t + (corner+1)%3]]);
+      ring.add(ids[faces[t + (corner+2)%3]]);
+    }
+  }
+  const previous = positions.slice();
+  for (let pass = 0; pass < 7; pass++) {
+    previous.set(positions);
+    for (const [id, ring] of neighbors) {
+      const blend = weight[id] / ring.size;
+      const i = 3*id + 2;
+      let displacement = 0;
+      for (const peer of ring) displacement += previous[3*peer + 2] - previous[i];
+      positions[i] += blend * displacement;
+    }
+  }
+}
+
 /** Full shape (all MakeHuman vertices incl. helpers), metres, before grounding. */
 export function evaluateShape(pkg: HumanPackage, c: HumanConfig, out: Float32Array = new Float32Array(pkg.base.length)) {
   out.set(pkg.base);
@@ -344,9 +377,99 @@ export function evaluateShape(pkg: HumanPackage, c: HumanConfig, out: Float32Arr
   };
   for (const [k, v] of Object.entries(macroWeights(c))) add(k, v);
   for (const s of DETAIL_SLIDERS) {
-    const v = c.detail[s.id] ?? 0;
+    let v = c.detail[s.id] ?? 0;
+    if (s.id === 'hips' && v > 0) {
+      const buttocks = DETAIL_SLIDERS.find(slider=>slider.id==='buttocks')!;
+      buttocks.pos.forEach(target=>add(target,v*.65));
+      v *= .62;
+    }
     if (v > 0) s.pos.forEach((t) => add(t, v));
     else if (v < 0) s.neg.forEach((t) => add(t, -v));
+  }
+  const tissue = 1 - clamp01(c.gender);
+  const growth = Math.max(-1, Math.min(1, c.detail.breastSize ?? 0)) * tissue;
+  const expansion = Math.max(0, c.detail.bustExpansion ?? 0) * tissue;
+  const {bustWidth=0,bustUpper=0,bustLift=0,bustDepth=0,bustFlare=0,
+    bustSpacing=0,bustAngle=0,bustAsymmetry=0}=c.detail;
+  const styled=bustWidth || bustUpper || bustLift || bustDepth || bustFlare || bustSpacing || bustAngle || bustAsymmetry;
+  // Grow from the authored MakeHuman shape. It carries the lower pole and
+  // its attachment to the chest as the breast settles under its own weight.
+  if (growth > 0) add('macro/cupUpF', growth);
+  if (growth < 0 || expansion || (tissue && styled)) {
+    // Use the shaped breast landmarks to keep changes inside the breast
+    // footprint as the torso's proportions change.
+    const centers = [1817, 8489].map(id => out.slice(id * 3, id * 3 + 3));
+    const span = (centers[1][0] - centers[0][0]) * .5;
+    // Relaxed tissue settles farther under the same load. Use the shape
+    // traits as relative compliance, independent of the selected cup label.
+    const compliance = Math.max(.6, Math.min(1.4, 1 - 2.8 * bustLift - .9 * bustUpper));
+    const load = expansion / (span + expansion) * compliance;
+    const cup = growth < 0 ? pkg.morphs.get('macro/cupDownF') : undefined;
+    const smoothing = expansion ? new Float32Array(out.length / 3) : null;
+    const fade = (t: number) => {
+      const u = clamp01(t);
+      return u*u*(3-2*u);
+    };
+    const weightAt = (i: number, broad: boolean) => {
+      const [x, y, z] = centers[out[i] < 0 ? 0 : 1];
+      const dx = (out[i] - x) / (1.18 * span);
+      const dy = (out[i+1] - y - .13 * span) / (.98 * span);
+      const dz = Math.min(0, (out[i+2] - z) / (1.05 * span));
+      if (broad) {
+        // Ease into the upper chest over a longer distance. Below the
+        // fullest section, taper sooner where the surface returns to the ribs.
+        const h = (out[i+1]-y)/span;
+        const lateral = (out[i]-x)/span * Math.sign(x);
+        const width = lateral < 0 ? .78 : 1.08;
+        const vertical = h < 0 ? .73 : 1.11;
+        const r = Math.hypot(lateral/width, h/vertical);
+        return fade((1-r)/.84) * fade(1+dz);
+      }
+      const radius = clamp01(1 - dx*dx - dy*dy - dz*dz);
+      const medial = clamp01((Math.abs(out[i]) / span - .22) / .58);
+      return radius*radius*(3 - 2*radius) * medial*medial*(3 - 2*medial);
+    };
+    // Keep the original reduction mask independent of shape selection.
+    const weights = cup && Float32Array.from(cup.idx, id => weightAt(id * 3, false));
+    if (expansion || styled) {
+      for (let i = 0; i < out.length; i += 3) {
+        const influence = span * weightAt(i,true);
+        if (!influence && !expansion) continue;
+        const side = out[i] < 0 ? 0 : 1;
+        const offset = (out[i]-centers[side][0])/span;
+        const sign = side ? 1 : -1;
+        const h = (out[i+1]-centers[side][1])/span;
+        if (expansion) {
+          const lateral = offset * sign;
+          const depth = (out[i+2] - centers[side][2]) / span;
+          // A broad lower pole and a longer superior transition share the
+          // same welded surface. The ellipse widens laterally as load grows.
+          const center = -.52 * load;
+          const width = .88 + (.17 + .10 * load) * fade((lateral+.24)/.64);
+          const height = .82 + .45 * fade((h-center+.12)/.64);
+          const radius = Math.hypot((lateral-.045*load)/width,(h-center)/height);
+          const root = fade((lateral+.78)/.21) * fade((1.08-lateral)/.20) *
+            fade((h+.98)/.39) * fade((1.11-h)/.36) * fade((depth+1.05)/.27);
+          const blend = fade((1-radius)/.38) * root;
+          const dome = Math.sqrt(Math.max(0,1-radius**4));
+          out[i+2] += .22 * expansion * blend * dome;
+          if (smoothing) smoothing[i/3] = .16 * fade(expansion/.066) * root;
+        }
+        const style = influence * tissue * (1+.35*Math.min(0,growth));
+        out[i] += style * (sign*bustSpacing + offset*(bustWidth-bustFlare*h));
+        out[i+1] += style * (bustLift - sign*bustAsymmetry*.5);
+        out[i+2] += style * (bustDepth + bustUpper*h + sign*(bustAngle*offset+bustAsymmetry));
+      }
+    }
+    if (cup && weights) {
+      const strength = cup.scale * Math.abs(growth) * .65;
+      for (let j = 0; j < cup.idx.length; j++) {
+        const i = cup.idx[j] * 3;
+        const amount = strength * weights[j];
+        for (let k = 0; k < 3; k++) out[i+k] += cup.d[3*j+k] * amount;
+      }
+    }
+    if (smoothing) smoothBust(pkg,out,smoothing);
   }
   return out;
 }
@@ -407,7 +530,7 @@ function hairShading(m: MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'humanforge-hair';
 }
 
-interface ProxyInstance { meta: ProxyMeta; mesh: SkinnedMesh; soft?: SkinnedMesh; refs: Uint16Array; refw: Float32Array; offs: Float32Array; seams?: Uint32Array }
+interface ProxyInstance { meta: ProxyMeta; mesh: SkinnedMesh; soft?: SkinnedMesh; refs: Uint16Array; refw: Float32Array; offs: Float32Array }
 
 export class HumanAvatar {
   readonly group = new Group();
@@ -415,7 +538,8 @@ export class HumanAvatar {
   private body: SkinnedMesh;
   private skeleton: Skeleton;
   private mh: Uint16Array;
-  private fullIndex: Uint16Array | Uint32Array;
+  private baseIndex: Uint16Array | Uint32Array;
+  private pelvicMesh: ReturnType<typeof refinePelvicMesh>;
   private positions: Float32Array;
   private proxies = new Map<string, ProxyInstance>();
   private config: HumanConfig = { ...DEFAULT_HUMAN };
@@ -434,11 +558,13 @@ export class HumanAvatar {
     this.pkg = pkg;
     const geo = geometryFrom(pkg.body, 'JOINTS_0', 'WEIGHTS_0');
     this.mh = asU16(pkg.body.attributes._MH);
-    this.fullIndex = pkg.body.index.slice();
+    this.baseIndex = pkg.body.index;
     const bones = pkg.manifest.bones.map((b) => Object.assign(new Bone(), { name: b.name }));
+    this.pelvicMesh = refinePelvicMesh(geo,this.baseIndex,this.mh,pkg.base,bones.map(b=>b.name));
     pkg.manifest.bones.forEach((b, i) => { if (b.parent >= 0) bones[b.parent].add(bones[i]); });
     this.skeleton = new Skeleton(bones);
-    this.skinMat = new MeshStandardMaterial({ roughness: 0.55, metalness: 0 });
+    this.skinMat = new MeshPhysicalMaterial({ roughness: 1, specularIntensity: 0.65 });
+    this.skinMat.normalScale.setScalar(0.32);
     this.body = new SkinnedMesh(geo, this.skinMat);
     this.body.name = 'body';
     this.body.frustumCulled = false;
@@ -446,44 +572,115 @@ export class HumanAvatar {
     this.group.add(this.body);
     this.positions = new Float32Array(pkg.base.length);
     // expressions: GPU morph targets (body + face proxies)
-    this.exprNames = Object.keys(pkg.manifest.expressions).filter((u) => pkg.morphs.has(`expr/${u}`));
+    const units = new Set([...Object.keys(pkg.manifest.expressions),
+      'eye-left-closure', 'eye-right-closure', 'mouth-corner-puller', 'mouth-pursing', 'mouth-open', 'eye-left-slit', 'eye-right-slit',
+      'eyebrows-left-down', 'eyebrows-right-down', 'mouth-depression']);
+    this.exprNames = [...units].filter(u => pkg.morphs.has(`expr/${u}`));
     this.exprDeltas = this.exprNames.map((u) => morphDeltas(pkg, `expr/${u}`)!);
-    this.attachMorphs(geo, (i, k) => this.mh[i] * 3 + k);
+    this.attachMorphs(geo, (i, k) => i<this.mh.length ? this.mh[i]*3+k : -1);
+    for (const morph of geo.morphAttributes.position ?? []) this.pelvicMesh.interpolateMorph(morph.array);
     this.body.updateMorphTargets();
     this.body.morphTargetDictionary = Object.fromEntries(this.exprNames.map((u, i) => [this.alias(u), i]));
   }
 
   get bones() { return this.skeleton.bones; }
   /** Includes the skin normally masked by outfit coverage in the fitting room. */
-  get bodySurface() { return { mesh: this.body, indices: this.fullIndex }; }
-  /** Skin hidden by the active outfit, excluding coverage from hair and shoes. */
-  coveredSkin(outfit: SkinnedMesh) {
-    const clothing = new Uint8Array(this.pkg.manifest.vertexCount);
-    const other = new Uint8Array(clothing.length);
-    for (const p of this.proxies.values()) {
-      const mask = p.mesh === outfit ? clothing : other;
-      p.meta.deleteVerts?.forEach(([a,b]) => mask.fill(1,a,b+1));
+  get bodySurface() { return { mesh: this.body, indices: this.pelvicMesh.indices }; }
+  // Only close-fitting garments follow the profile. Leave loose fabric alone
+  // and run the regular clearance pass afterwards to prevent intersections.
+  fitClothProfile(mesh: SkinnedMesh) {
+    const profile=this.config.detail.clothProfile ?? 0;
+    if (!profile) return;
+    const pos=mesh.geometry.getAttribute('position');
+    const allowance=new Float32Array(pos.count);
+    for (const id of [1817,8489]) {
+      const center=tmpA.fromArray(this.positions,id*3);
+      for (let i=0;i<pos.count;i++) {
+        const x=(pos.getX(i)-center.x)/.038;
+        const y=(pos.getY(i)-center.y)/.038;
+        const z=(pos.getZ(i)-center.z)/.055;
+        const w=1-x*x-y*y-z*z;
+        if (w>0) {
+          allowance[i]=profile*.003*w*w;
+          pos.setZ(i,pos.getZ(i)+allowance[i]);
+        }
+      }
     }
-    const result: number[] = [], full = this.fullIndex;
-    for (let i=0;i<full.length;i+=3) {
-      const a=this.mh[full[i]], b=this.mh[full[i+1]], c=this.mh[full[i+2]];
-      if ((clothing[a] || clothing[b] || clothing[c]) && !(other[a] || other[b] || other[c]))
-        result.push(full[i],full[i+1],full[i+2]);
+    return allowance;
+  }
+  relaxBustFabric(mesh: SkinnedMesh) {
+    const growth = clamp01(this.config.detail.breastSize ?? 0);
+    if (!growth) return;
+    const geo = mesh.geometry, pos = geo.getAttribute('position');
+    const faces = geo.getIndex()!;
+    const center = tmpA.fromArray(this.positions, 8489 * 3);
+    const radius = Math.abs(center.x);
+    // Share the neighborhood across texture seams so the cloth remains joined.
+    const logical = Uint32Array.from({length:pos.count}, (_, i) => i);
+    const seams = geo.userData.normalSeams as Uint32Array | undefined;
+    if (seams) for (let i = 0; i < seams.length; i += 2) logical[seams[i]] = seams[i+1];
+    const blend = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      const x = (Math.abs(pos.getX(i)) - radius) / (1.2 * radius);
+      const y = (pos.getY(i) - center.y) / (1.15 * radius);
+      const z = Math.min(0, (pos.getZ(i) - center.z) / (1.25 * radius));
+      const falloff = Math.max(0, 1 - x*x - y*y - z*z);
+      blend[i] = growth * falloff * falloff;
     }
-    return result;
+    const sum = new Float32Array(pos.count), weights = new Float32Array(pos.count);
+    for (let pass = 0; pass < 3; pass++) {
+      sum.fill(0); weights.fill(0);
+      for (let t = 0; t < faces.count; t += 3) {
+        for (let k = 0; k < 3; k++) {
+          const a = faces.getX(t+k), b = faces.getX(t+(k+1)%3);
+          if (!blend[a] && !blend[b]) continue;
+          const weight = 1 / Math.max(.001, Math.hypot(pos.getX(a)-pos.getX(b),
+            pos.getY(a)-pos.getY(b), pos.getZ(a)-pos.getZ(b)));
+          sum[logical[a]] += weight * pos.getZ(b); weights[logical[a]] += weight;
+          sum[logical[b]] += weight * pos.getZ(a); weights[logical[b]] += weight;
+        }
+      }
+      for (let i = 0; i < pos.count; i++) {
+        const j = logical[i];
+        if (blend[i] && weights[j]) {
+          const depth = pos.getZ(i);
+          // Let fabric bridge recessed areas without pulling the most
+          // projecting points back through the underlying surface.
+          pos.setZ(i, depth + blend[i] * Math.max(0, sum[j]/weights[j]-depth));
+        }
+      }
+    }
+    return blend;
+  }
+  updateGarmentNormals(mesh: SkinnedMesh) {
+    const geo = mesh.geometry;
+    geo.computeVertexNormals();
+    const seams = geo.userData.normalSeams as Uint32Array | undefined;
+    if (!seams) return;
+    const normals = geo.getAttribute('normal') as BufferAttribute;
+    for (let i = 0; i < seams.length; i += 2) {
+      const first = seams[i+1];
+      tmpA.fromBufferAttribute(normals, first).add(tmpB.fromBufferAttribute(normals, seams[i]));
+      normals.setXYZ(first, tmpA.x, tmpA.y, tmpA.z);
+    }
+    for (let i = 0; i < seams.length; i += 2) {
+      tmpA.fromBufferAttribute(normals, seams[i+1]).normalize();
+      normals.setXYZ(seams[i+1], tmpA.x, tmpA.y, tmpA.z);
+      normals.setXYZ(seams[i], tmpA.x, tmpA.y, tmpA.z);
+    }
   }
   private alias(unit: string) { return this.pkg.manifest.expressions[unit] ?? unit; }
 
   /** Expression morph attributes from full-shape deltas, either by direct lookup or via proxy refs. */
   private attachMorphs(geo: BufferGeometry, lookup: (i: number, k: number) => number, refs?: { r: Uint16Array; w: Float32Array }) {
-    if (!this.exprDeltas.length) return; // No facial animation targets in the fitting room package.
+    if (!this.exprDeltas.length) return;
     const n = geo.getAttribute('position').count;
     geo.morphAttributes.position = this.exprDeltas.map((d) => {
       const arr = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
         arr[i * 3 + k] = refs
           ? refs.w[i * 3] * d[refs.r[i * 3] * 3 + k] + refs.w[i * 3 + 1] * d[refs.r[i * 3 + 1] * 3 + k] + refs.w[i * 3 + 2] * d[refs.r[i * 3 + 2] * 3 + k]
-          : d[lookup(i, k)];
+          : d[lookup(i, k)] ?? 0;
       }
       return new BufferAttribute(arr, 3);
     });
@@ -512,14 +709,9 @@ export class HumanAvatar {
     const sizes = this.pkg.manifest.textureSizes;
     const skin = this.texture(`skins/${c.skin}`, sizes.skin2k);
     const eyes = this.texture(`eyes/${c.eyes}`, sizes.eyes);
-    const loaded = await Promise.all(loads);
-    const [skinTex, eyeTex, pores, regions] = await Promise.all([skin, eyes,
-      this.texture('textures/skin-pores_n',256), this.texture('textures/skin-regions_r',512)]);
-    if (pores.wrapS !== RepeatWrapping) {
-      pores.wrapS = pores.wrapT = RepeatWrapping;
-      pores.repeat.set(32,32);
-      pores.needsUpdate = true;
-    }
+    const [loaded, skinTex, eyeTex, pores, regions] = await Promise.all([
+      Promise.all(loads), skin, eyes, this.skinPores(), this.texture('textures/skin-regions_r', 512),
+    ]);
     if (v !== this.version) return; // a newer setConfig superseded this one
     for (const slot of [...this.proxies.keys()]) if (!wanted.has(slot)) this.removeProxy(slot);
     for (const entry of loaded) {
@@ -534,10 +726,9 @@ export class HumanAvatar {
       if (!this.skinMat.map) this.skinMat.needsUpdate = true; // null -> texture changes the shader
       this.skinMat.map = skinTex;
     }
+    if (!!this.skinMat.normalMap !== !!pores || !this.skinMat.roughnessMap) this.skinMat.needsUpdate = true;
     this.skinMat.normalMap = pores;
-    this.skinMat.normalScale.set(.32,.32);
     this.skinMat.roughnessMap = regions;
-    this.skinMat.roughness = 1;
     this.skinMat.color.set(c.skinTint);
     for (const [slot, p] of this.proxies) {
       const m = p.mesh.material as MeshStandardMaterial;
@@ -558,12 +749,18 @@ export class HumanAvatar {
   async reloadTextures() {
     const c = this.config, sizes = this.pkg.manifest.textureSizes;
     const v = this.version;
-    const [skin, eyes] = await Promise.all([this.texture(`skins/${c.skin}`, sizes.skin2k), this.texture(`eyes/${c.eyes}`, sizes.eyes)]);
+    const [skin, eyes, pores, regions] = await Promise.all([
+      this.texture(`skins/${c.skin}`, sizes.skin2k), this.texture(`eyes/${c.eyes}`, sizes.eyes),
+      this.skinPores(), this.texture('textures/skin-regions_r', 512),
+    ]);
     const maps = await Promise.all([...this.proxies.values()].map(async (p) => [p,
       p.meta.texture ? await this.texture(keyOf(p.meta.texture), p.meta.textureSize) : null,
       p.meta.normalTexture && this.normalMaps ? await this.texture(keyOf(p.meta.normalTexture), 1024) : null] as const));
     if (v !== this.version) return; // a setConfig happened meanwhile and used the new settings
     this.skinMat.map = skin;
+    if (!!this.skinMat.normalMap !== !!pores) this.skinMat.needsUpdate = true;
+    this.skinMat.normalMap = pores;
+    this.skinMat.roughnessMap = regions;
     for (const [p, map, normal] of maps) {
       for (const m of [p.mesh.material, p.soft?.material].filter(Boolean) as MeshStandardMaterial[]) {
         const shaderChange = !!m.normalMap !== !!normal;
@@ -594,6 +791,17 @@ export class HumanAvatar {
     for (const name of this.expressionNames) this.setExpression(name, w[name] ?? 0);
   }
 
+  private async skinPores() {
+    if (!this.normalMaps) return null;
+    const pores = await this.texture('textures/skin-pores_n', 256);
+    if (pores.wrapS !== RepeatWrapping) {
+      pores.wrapS = pores.wrapT = RepeatWrapping;
+      pores.repeat.set(32, 32);
+      pores.needsUpdate = true;
+    }
+    return pores;
+  }
+
   private texture(key: string, nativeSize: number): Promise<Texture> {
     return this.pkg.getTexture(key, this.textureSize, nativeSize).then((tex) => {
       if (tex.anisotropy !== this.anisotropy) { tex.anisotropy = this.anisotropy; tex.needsUpdate = true; }
@@ -616,12 +824,17 @@ export class HumanAvatar {
     ]);
     const geo = geometryFrom(prim, '_JOINTS', '_WEIGHTS');
     const refs = asU16(prim.attributes._REFS), refw = toFloat(prim.attributes._REFW), offs = toFloat(prim.attributes._OFFS);
-    const mat = new MeshStandardMaterial({
+    const material = {
       map, normalMap, metalness: 0,
-      roughness: meta.roughness ?? (meta.kind === 'eyes' ? 0.15 : meta.kind === 'hair' ? 0.55 : 0.8),
+      roughness: meta.roughness ?? (meta.kind === 'hair' ? 0.55 : 0.8),
       side: meta.doubleSided ? DoubleSide : FrontSide,
       vertexColors: !!geo.getAttribute('color'),
-    });
+    };
+    // Approximate the wet outer surface with a dielectric coat on the existing eye proxy.
+    const mat = meta.kind === 'eyes'
+      ? new MeshPhysicalMaterial({ ...material, roughness: 0.42, specularIntensity: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.14 })
+      : new MeshStandardMaterial(material);
+    if (meta.kind === 'eyes') mat.onBeforeCompile = applyEyeLighting;
     if (meta.tileable) for (const t of [map, normalMap]) if (t && t.wrapS !== RepeatWrapping) { t.wrapS = t.wrapT = RepeatWrapping; t.needsUpdate = true; }
     let soft: SkinnedMesh | undefined;
     if (meta.kind === 'hair') {
@@ -657,7 +870,8 @@ export class HumanAvatar {
       mesh.morphTargetInfluences = [...(this.body.morphTargetInfluences ?? [])];
     }
     const seams = meta.kind === 'clothes' ? seamPairs(refs, refw, offs) : undefined;
-    return { meta, mesh, soft, refs, refw, offs, seams: seams?.length ? seams : undefined };
+    if (seams?.length) geo.userData.normalSeams = seams;
+    return { meta, mesh, soft, refs, refw, offs };
   }
 
   private removeProxy(slot: string) {
@@ -696,39 +910,104 @@ export class HumanAvatar {
     for (let i = 0; i < mh.length; i++) pos.setXYZ(i, P[mh[i] * 3], P[mh[i] * 3 + 1], P[mh[i] * 3 + 2]);
     pos.needsUpdate = true;
     const hidden = new Uint8Array(man.vertexCount);
-    for (const p of this.proxies.values()) p.meta.deleteVerts?.forEach(([a, b]) => hidden.fill(1, a, b + 1));
-    const full = this.fullIndex;
+    for (const p of this.proxies.values()) {
+      if (p.meta.kind !== 'clothes') p.meta.deleteVerts?.forEach(([a,b]) => hidden.fill(1,a,b+1));
+    }
+    const full = this.baseIndex;
     const kept: number[] = [];
     const nAcc = new Float32Array(P.length);
     for (let i = 0; i < full.length; i += 3) {
       const a = mh[full[i]], b = mh[full[i + 1]], c = mh[full[i + 2]];
-      if (!(hidden[a] || hidden[b] || hidden[c])) kept.push(full[i], full[i + 1], full[i + 2]);
       tmpA.fromArray(P, a * 3); tmpB.fromArray(P, b * 3).sub(tmpA); tmpC.fromArray(P, c * 3).sub(tmpA);
       tmpB.cross(tmpC);
       for (const v of [a, b, c]) { nAcc[v * 3] += tmpB.x; nAcc[v * 3 + 1] += tmpB.y; nAcc[v * 3 + 2] += tmpB.z; }
     }
+    const {indices,parents}=this.pelvicMesh;
+    for(let i=0;i<parents.length;i++){
+      const offset=parents[i];
+      if(!hidden[mh[full[offset]]] && !hidden[mh[full[offset+1]]] && !hidden[mh[full[offset+2]]])
+        kept.push(indices[3*i],indices[3*i+1],indices[3*i+2]);
+    }
     geo.setIndex(kept);
     const nor = geo.getAttribute('normal') as BufferAttribute;
-    for (let i = 0; i < mh.length; i++) {
-      tmpA.fromArray(nAcc, mh[i] * 3).normalize();
-      nor.setXYZ(i, tmpA.x, tmpA.y, tmpA.z);
+    // Locally filter shading normals on the welded surface. Keep contact
+    // normals and positions separate from the render-only smoothing.
+    const expansion=this.config.detail.bustExpansion??0;
+    let shading=nAcc;
+    if(expansion>0){
+      shading=nAcc.slice();
+      const active:number[]=[],edges:number[]=[];
+      const center=P[8489*3+1];
+      for(let i=0;i<P.length;i+=3){
+        if(Math.abs(P[i+1]-center)<.17 && Math.abs(P[i])<.24 && P[i+2]>.06)
+          active.push(i);
+      }
+      for(let i=0;i<full.length;i+=3){
+        const j=mh[full[i]]*3;
+        if(Math.abs(P[j+1]-center)>.21 || Math.abs(P[j])>.29 || P[j+2]<.02)continue;
+        const b=mh[full[i+1]]*3,c=mh[full[i+2]]*3;
+        edges.push(j,b,b,c,c,j);
+      }
+      const sums=new Float32Array(P.length);
+      for(const j of active)tmpA.fromArray(shading,j).normalize().toArray(shading,j);
+      for(let pass=0;pass<7;pass++){
+        sums.fill(0);
+        for(let k=0;k<edges.length;k+=2){
+          const j=edges[k],b=edges[k+1];
+          for(let d=0;d<3;d++)sums[j+d]+=shading[b+d];
+        }
+        for(const j of active){
+          const t=clamp01(expansion/.105)*clamp01((P[j+2]-.065)/.06);
+          tmpA.fromArray(shading,j).lerp(tmpB.fromArray(sums,j).normalize(),.62*t).normalize().toArray(shading,j);
+        }
+      }
     }
+    for (let i = 0; i < mh.length; i++) {
+      tmpA.fromArray(shading, mh[i] * 3).normalize();
+      nor.setXYZ(i, tmpA.x, tmpA.y, tmpA.z);
+
+    }
+    this.pelvicMesh.fit(P,this.config.gender,papillaVariants[this.config.detail.papillaProfile] ?? papillaProfiles.Flat);
     nor.needsUpdate = true;
     geo.computeBoundingSphere();
 
+    // A fitted shirt needs its original pattern coordinates. Reusing the
+    // displaced helper cage stretches the print and pinches the center seam.
+    const neutral=this.config.detail.bustExpansion>0 && this.config.clothes.includes('female_casualsuit01')
+      ? evaluateShape(this.pkg,{...this.config,detail:{...this.config.detail,breastSize:0,bustExpansion:0}})
+      : null;
     // proxies: barycentric refs + offsets scaled by the body's local proportions
     for (const p of this.proxies.values()) {
       const s = p.meta.scale.map(([a, b, d], k) => Math.abs(P[a * 3 + k] - P[b * 3 + k]) / d);
       const g = p.mesh.geometry;
       const pp = g.getAttribute('position') as BufferAttribute;
       const r = p.refs, w = p.refw, o = p.offs;
+      const pattern=neutral && p.meta.id==='female_casualsuit01' ? new Float32Array(pp.count*3) : null;
+      g.userData.pattern=pattern;
       for (let i = 0; i < pp.count; i++) {
         const a = r[i * 3] * 3, b = r[i * 3 + 1] * 3, c = r[i * 3 + 2] * 3;
         const wa = w[i * 3], wb = w[i * 3 + 1], wc = w[i * 3 + 2];
+        if(pattern && neutral){
+          for(let k=0;k<3;k++)pattern[i*3+k]=wa*neutral[a+k]+wb*neutral[b+k]+wc*neutral[c+k]+o[i*3+k]*s[k]-(k===1?gy:0);
+        }
         pp.setXYZ(i,
           wa * P[a] + wb * P[b] + wc * P[c] + o[i * 3] * s[0],
           wa * P[a + 1] + wb * P[b + 1] + wc * P[c + 1] + o[i * 3 + 1] * s[1],
           wa * P[a + 2] + wb * P[b + 2] + wc * P[c + 2] + o[i * 3 + 2] * s[2]);
+      }
+      // Put fitting clearance on the garment. Exposing a torn panel must
+      // reveal the same body contour as removing the outfit.
+      if (p.meta.kind === 'clothes' && p.meta.deleteVerts?.length) {
+        const covered = new Uint8Array(man.vertexCount);
+        for (const [a,b] of p.meta.deleteVerts) covered.fill(1,a,b+1);
+        for (let i = 0; i < pp.count; i++) {
+          tmpA.set(0,0,0);
+          for (let k = 0; k < 3; k++) {
+            const j = i*3+k, v = r[j];
+            if (covered[v]) tmpA.addScaledVector(tmpB.fromArray(nAcc,v*3).normalize(),w[j]);
+          }
+          pp.setXYZ(i,pp.getX(i)+.012*tmpA.x,pp.getY(i)+.012*tmpA.y,pp.getZ(i)+.012*tmpA.z);
+        }
       }
       if (p.meta.kind === 'hair' && this.config.longBob) {
         g.computeBoundingBox();
@@ -740,13 +1019,35 @@ export class HumanAvatar {
         }
       }
       pp.needsUpdate = true;
-      g.computeVertexNormals();
-      if (p.seams) {
-        const nn = g.getAttribute('normal') as BufferAttribute, q = p.seams;
-        for (let i = 0; i < q.length; i += 2) { tmpA.fromBufferAttribute(nn, q[i]); tmpB.fromBufferAttribute(nn, q[i + 1]).add(tmpA); nn.setXYZ(q[i + 1], tmpB.x, tmpB.y, tmpB.z); }
-        for (let i = q.length - 2; i >= 0; i -= 2) { tmpA.fromBufferAttribute(nn, q[i + 1]).normalize(); nn.setXYZ(q[i + 1], tmpA.x, tmpA.y, tmpA.z); nn.setXYZ(q[i], tmpA.x, tmpA.y, tmpA.z); }
-      }
+      this.updateGarmentNormals(p.mesh);
       g.computeBoundingSphere();
+    }
+
+    // The footwear includes tall socks. Fold their shafts below long trouser
+    // cuffs so the two independently skinned layers do not cross on the calf.
+    const footwear = Array.from(this.proxies.values()).find(layer => layer.meta.id === 'shoes01');
+    if (footwear) {
+      const shoe = footwear.mesh.geometry;
+      shoe.computeBoundingBox();
+      const box = shoe.boundingBox!;
+      let cuff = box.max.y;
+      for (const layer of this.proxies.values()) {
+        if (layer === footwear || layer.meta.kind !== 'clothes') continue;
+        layer.mesh.geometry.computeBoundingBox();
+        cuff = Math.min(cuff, layer.mesh.geometry.boundingBox!.min.y);
+      }
+      if (cuff < box.max.y - .012) {
+        const shaft = shoe.getAttribute('position') as BufferAttribute;
+        const ankle = box.min.y + .32*(box.max.y-box.min.y);
+        const top = Math.max(ankle+.008,cuff-.012);
+        const scale = (top-ankle)/(box.max.y-ankle);
+        for (let i=0;i<shaft.count;i++) {
+          const y=shaft.getY(i);
+          if(y>ankle)shaft.setY(i,ankle+(y-ankle)*scale);
+        }
+        shaft.needsUpdate=true;
+        shoe.computeVertexNormals();shoe.computeBoundingSphere();
+      }
     }
 
     // skeleton: heads/tails follow the reshaped joint helpers; +Y points down the bone

@@ -8,10 +8,12 @@ export const dresses = {
 
 // Fit a continuous strapless pattern around horizontal sections of the shaped
 // body. Sample support planes so the bodice spans the space between the breasts.
+const bodiceRows=28;
 export function makeDress(avatar, style){
   const {mesh:body,indices}=avatar.bodySurface;
   const {position:p,skinIndex:joints,skinWeight:weights}=body.geometry.attributes;
-  const height=avatar.metrics().height, sides=48, rows=32;
+  // Keep the same fine sampling over the bust regardless of skirt length.
+  const height=avatar.metrics().height, sides=64, lowerRows=24, rows=lowerRows+bodiceRows;
   const positions=[],uv=[],faces=[],skinIndex=[],skinWeight=[];
   const usable=Array.from({length:p.count},(_,i)=>!(/Arm|Hand|Shoulder/.test(avatar.bones[joints.getX(i)].name)));
   const triangles=[];
@@ -22,7 +24,9 @@ export function makeDress(avatar, style){
   const angles=Array.from({length:sides},(_,i)=>2*Math.PI*i/sides);
   const cosine=angles.map(Math.cos),sine=angles.map(Math.sin);
   for(let row=0;row<=rows;row++){
-    const v=row/rows,y=height*T.MathUtils.lerp(style.hem,.79,v);
+    const level=row<lowerRows ? T.MathUtils.lerp(style.hem,.62,row/lowerRows)
+      : T.MathUtils.lerp(.62,.765,(row-lowerRows)/(rows-lowerRows));
+    const v=(level-style.hem)/(.765-style.hem),y=height*level;
     const hip=height*.535, sampleY=Math.max(hip,y),section=[];
     for(const tri of triangles){
       for(let k=0;k<3;k++){
@@ -60,14 +64,61 @@ export function makeDress(avatar, style){
       }
     }
   }
+  // Tension bridges the fold below the bust. Bound the forward slope,
+  // then round the transition without drawing fabric into the body.
+  const stride=3*(sides+1);
+  for(let pass=0;pass<8;pass++){
+    for(let row=rows-1;row>0;row--){
+      for(let col=1;col<sides/2;col++){
+        const i=row*stride+3*col+2;
+        const rise=positions[i+stride-1]-positions[i-1];
+        const above=positions[i+stride],below=positions[i-stride];
+        positions[i]=Math.max(positions[i],above-.85*rise,
+          .5*positions[i]+.25*(above+below));
+      }
+    }
+  }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4));
   geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(skinWeight,4));
-  geometry.setIndex(faces);geometry.computeVertexNormals();
+  geometry.setIndex(faces);
+  geometry.userData.normalSeams=Uint32Array.from({length:2*(rows+1)},
+    (_,i)=>Math.floor(i/2)*(sides+1)+(i%2===0?sides:0));
   const mesh=new T.SkinnedMesh(geometry,new T.MeshStandardMaterial({color:style.color,roughness:.76,side:T.DoubleSide}));
   mesh.name='clothes-dress';mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;
   mesh.bind(body.skeleton,body.bindMatrix);
+  avatar.updateGarmentNormals(mesh);
   return mesh;
+}
+
+// Contact correction moves individual vertices. Redistribute the slack over
+// adjacent rings, keeping the fitted surface clear and the UV seam closed.
+export function smoothBodice(mesh,field){
+  const {position}=mesh.geometry.attributes, points=position.array;
+  const rings=mesh.geometry.userData.normalSeams.length/2;
+  const stride=position.count/rings, sides=stride-1;
+  const prev=points.slice(),gradient=new Float32Array(3);
+  for(let pass=0;pass<12;pass++){
+    prev.set(points);
+    for(let row=rings-bodiceRows;row<rings;row++){
+      for(let col=0;col<sides;col++){
+        const i=3*(row*stride+col),l=col?i-3:i+3*(sides-1),r=col===sides-1?i-3*(sides-1):i+3;
+        for(let k=i;k<i+3;k++){
+          const along=(prev[l+k-i]+prev[r+k-i])*.5;
+          const across=row===rings-1?prev[k]:(prev[k-3*stride]+prev[k+3*stride])*.5;
+          points[k]=.2*prev[k]+.4*(along+across);
+        }
+        const distance=field.sample(points[i],points[i+1],points[i+2],gradient);
+        if(distance<.016){
+          const norm=Math.hypot(...gradient);
+          if(norm<.01)points.set(prev.subarray(i,i+3),i);
+          else for(let k=0;k<3;k++)points[i+k]+=(.016-distance)*gradient[k]/norm;
+        }
+      }
+      const start=3*row*stride;
+      points.copyWithin(start+3*sides,start,start+3);
+    }
+  }
 }

@@ -1,0 +1,14 @@
+All items below are CC0 1.0. https://creativecommons.org/publicdomain/zero/1.0/
+
+Studio Small 08, Poly Haven, 1K Radiance HDR
+https://polyhaven.com/a/studio_small_08
+human/studio_small_08_1k.hdr
+
+MakeHuman Community skins01
+https://static.makehumancommunity.org/assets/assetpacks/skins01.html
+https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip
+Diffuse maps converted from PNG to WebP at original 2048 x 2048 resolution.
+
+toigo_light_skin_female_freckles by toigo -> young_freckles_female_2k.webp
+cutoff3d_indian_female_skin by CutOff3D -> young_honey_female_2k.webp
+callharvey3d_midtoned_female by callharvey3d -> young_umberwarm_female_2k.webp

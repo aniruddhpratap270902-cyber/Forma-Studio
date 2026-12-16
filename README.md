@@ -1,6 +1,18 @@
 ﻿# Forma Studio
 
-An offline Android fitting room with three female model presets, 85 categorized hairstyles, four original outfits and nine dresses, body shaping and six skin tones. Drag a hand or foot to pose a limb, or drag the torso or head to lean or turn. Press visible skin to see it compress and recover. Rest pose returns the skeleton to neutral. Drag the background to orbit, pinch to zoom or use two fingers to pan. Close-up frames the face. Turntable rotates the view hands-free. Each model's outfit and proportions are saved on this device.
+An offline Android fitting room with three female model presets, 80 categorized hairstyles, four original outfits and nine dresses, body shaping and nine skin tones. Drag a hand or foot to pose a limb, or drag the torso or head to lean or turn. Press visible skin to see it compress and recover. Rest pose returns the skeleton to neutral. Drag the background to orbit, pinch to zoom or use two fingers to pan. Close-up frames the face. Turntable rotates the view hands-free. Each model's outfit and proportions are saved on this device.
+
+Choose **Slap**, **Pinch**, or **Press** in the fitting room to hear a short offline voice response when you release visible skin. Repeating a gesture at the same spot changes the clip, volume, and facial tension. The face eases back into the selected expression. Toggle **Motion → Touch voice** to mute these responses.
+
+Open **Jewelry & makeup** on any of the three fitting profiles to choose earrings, lipstick, necklaces, bindis, nose, helix, eyebrow and navel piercings, belly chains, bracelets and anklets. Each category includes **None**, and selections are saved per model. Choose **Sport** to see the midriff, or **Close-up** to inspect the face.
+
+Use **Wardrobe → Wear shoes** to switch between shoes and bare feet. In **Motion**, select a facial expression and choose **Stand** or **Walk in place** independently. Expression, movement and footwear are saved per model. Wind speed and direction in **Fabric lab → Environment & camera** affect both cloth and loose hair. They stay in effect as you switch sections.
+
+The default face sculpt adjusts the chin, brow and cheeks relative to each profile. Existing manual sculpt values take precedence. Jewelry follows the fitted skeleton, and lipstick uses the skin UVs so it follows facial expressions. The sculpt direction draws on group-level observations of adult facial morphology. [Three-dimensional facial morphology study](https://pubmed.ncbi.nlm.nih.gov/26617056/)
+
+## Portrait rendering
+
+Close-up uses a refined facial mesh and local HDR studio lighting. Existing profiles keep their saved tone. Choose Honey, Freckles or Warm umber in Skin tone to try the additional MakeHuman maps. Source credits are in app/src/main/assets/licenses/PortraitAssets.txt. Idle blinks respect reduced motion and yield to the physiology simulation.
 
 ## Run
 

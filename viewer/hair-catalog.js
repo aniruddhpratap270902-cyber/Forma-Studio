@@ -12,7 +12,7 @@ export const hairGroups = {
     'Loose curls': loose(3.3,{curl:.23, turns:2}), 'Tight curls': loose(2.3,{curl:.12, turns:7}),
     'Blowout': loose(2.7,{wave:.18,volume:.2,layers:.55}),
     'Slicked-back hair': loose(3,{sweep:1.8}), 'Middle-parted hair': loose(3.1,{part:0}),
-    'Side-parted hair': loose(3.1,{part:.48,tuck:1.08})
+    'Side-parted hair': loose(3.1,{part:.48,tuck:1.08,wave:.07,layers:.36,volume:.045,sweep:.95,backSweep:.43,fringe:1.32,drape:4.73})
   },
   'Ponytail hairstyles': {
     'High ponytail': pony('high'), 'Low ponytail': pony('low'), 'Side ponytail': pony('side'),
@@ -44,18 +44,17 @@ export const hairGroups = {
     'Twisted half-up hairstyle': loose(2.8,{band:'twist',wave:.12,sweep:1.3})
   },
   'Short haircuts': {
-    'Pixie cut': {proxy:'short02'}, 'Bob cut': {proxy:'bob02'}, 'Long bob (Lob)': {proxy:'bob02',lob:true},
+    'Bob cut': loose(.89,{blunt:true,part:.12}), 'Long bob (Lob)': loose(2.22,{blunt:true,part:.12,fringe:.9,wave:.035}),
     'Asymmetrical cut': loose(.95,{asym:.85,tuck:1.02}), 'Shag cut': loose(1.35,{layers:.65,wave:.14,bangs:'choppy'}),
-    'Undercut': loose(.42,{asym:.42,sweep:1.55}), 'Buzz cut': {buzz:true},
-    'Bixie cut': loose(.68,{layers:.3,part:.38}), 'French bob': loose(.82,{bangs:'straight'})
+    'French bob': loose(.82,{bangs:'straight'})
   },
   'Medium and long haircuts': {
-    'Layer cut': loose(3,{layers:1}), 'Butterfly cut': loose(3.4,{layers:1.3,wave:.18,bangs:'curtain'}),
+    'Layer cut': loose(3,{layers:1}), 'Butterfly cut': loose(3.4,{layers:1.3,wave:.18,bangs:'curtain',fringe:1.16,drape:4.2}),
     'Wolf cut': loose(2.7,{layers:1.4,taper:1,bangs:'choppy'}), 'Feather cut': loose(2.9,{layers:.9,wave:.17}),
     'U-cut': loose(3.2,{taper:.7}), 'V-cut': loose(3.4,{point:1.4}),
     'Step cut': loose(3.3,{step:true}), 'Blunt cut': loose(2.4,{blunt:true}),
     'Hime cut': loose(3.2,{hime:true,bangs:'straight'}), 'Jellyfish cut': loose(3.3,{shelf:1.1}),
-    'Octopus cut': loose(3.4,{shelf:1.8,wave:.18,layers:.65}), 'Mullet cut': loose(2.7,{taper:2.3,bangs:'baby'})
+    'Octopus cut': loose(3.4,{shelf:1.8,wave:.18,layers:.65})
   },
   'Bangs and fringes': {
     'Curtain bangs': fringe('curtain'), 'Straight bangs': fringe('straight'),
@@ -71,4 +70,4 @@ export const hairGroups = {
     'Maang tikka hairstyle': loose(3.2,{part:0,tikka:true})
   }
 };
-export const hairStyles = Object.assign(Object.create(null), ...Object.values(hairGroups), {'Shaved':{}});
+export const hairStyles = Object.assign(Object.create(null), ...Object.values(hairGroups));

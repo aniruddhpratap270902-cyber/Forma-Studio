@@ -31,7 +31,12 @@ public final class StudioActivity extends Activity {
         studio.setBackgroundColor(0xfff4f1e9);
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         studio.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) { return true; }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                android.net.Uri url = req.getUrl();
+                return !(req.isForMainFrame() && "GET".equals(req.getMethod()) &&
+                    "https".equals(url.getScheme()) && HOST.equals(url.getEncodedAuthority()) &&
+                    "/index.html".equals(url.getEncodedPath()));
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 String path = req.getUrl().getPath();
                 if (HOST.equals(req.getUrl().getHost()) && path != null && !path.contains("..")) {

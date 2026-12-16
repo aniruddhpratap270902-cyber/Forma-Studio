@@ -6,14 +6,15 @@
 <header><div class="brand"><i>f</i> Forma <em>Studio</em></div><select id="model" aria-label="Model"><option value="female">Female model</option></select></header>
 <main><section id="stage" aria-label="3D fitting room">
   <div class="legend"><span id="mode-label">FITTING ROOM</span><h1 id="look">Everyday</h1><small id="gesture">Drag the model to pose<br>Drag the background to orbit</small></div>
+  <select id="interaction-mode" aria-label="Model interaction"><option value="pose">Pose</option><option value="orbit">Orbit camera</option><option value="wrist">Bend wrist</option><option value="press">Press</option><option value="slap">Slap</option><option value="pinch">Pinch</option></select>
   <div id="mount"></div><div id="status" role="status">Opening the studio…</div>
-  <div class="tools"><button id="spin" aria-pressed="false">↻ Turntable</button><button id="focus">⊙ Close-up</button><button id="rest">Rest pose</button><button id="reset" aria-label="Reset camera">⟲</button></div>
+  <div class="tools"><button id="spin" aria-pressed="false">↻ Turntable</button><button id="focus">⊙ Close-up</button><button id="rest" title="Reset pose and skin marks">Rest pose</button><button id="tilt-up" aria-label="Raise camera" title="Raise camera">↑</button><button id="tilt-down" aria-label="Lower camera" title="Lower camera">↓</button><button id="reset" aria-label="Reset camera">⟲</button></div>
 </section>
-<section class="drawer"><nav aria-label="Customize"><button data-tab="wardrobe">Wardrobe</button><button data-tab="shape">Body shape</button><button data-tab="skin">Skin tone</button><button data-tab="hair">Hair</button><button data-tab="fabric">Fabric lab</button><button id="collapse" aria-label="Collapse customization panel" aria-expanded="true">−</button></nav>
+<section class="drawer"><nav aria-label="Customize"><button data-tab="wardrobe">Wardrobe</button><button id="ugc-open">UGC studio</button><button data-tab="styling">Jewelry &amp; makeup</button><button data-tab="shape">Body shape</button><button data-tab="skin">Skin tone</button><button data-tab="hair">Hair</button><button data-tab="motion">Motion</button><button data-tab="fabric">Fabric lab</button><button id="collapse" aria-label="Collapse customization panel" aria-expanded="true">−</button></nav>
 <div id="options"></div>
 <div id="fabric" hidden>
   <div class="readout"><strong id="sim-state">Loading</strong><span id="damage">Intact</span><span id="strain">0% tension</span><progress id="meter" max="100" value="0" aria-label="Fabric tension"></progress></div>
-  <div class="lab-actions"><button id="pause">Pause</button><button id="undo" disabled>Undo tear</button><button id="repair">Repair fabric</button><button id="lab-reset">Reset lab</button></div>
+  <div class="lab-actions"><select id="fabric-tool" aria-label="Fabric lab tool"><option value="pull">Pull fabric</option><option value="pose">Pose model</option><option value="inspect">Inspect close-up</option><option value="slap">Slap skin</option></select><button id="pause">Pause</button><button id="undo" disabled>Undo tear</button><button id="repair">Repair fabric</button><button id="lab-reset">Reset lab</button></div>
   <details open><summary>Fabric properties</summary><div id="materials"></div></details>
   <details><summary>Environment &amp; camera</summary><div id="weather"></div>
     <label class="lab-slider">Key light<input id="light" type="range" min=".2" max="5" value="2.15" step=".05"></label>
@@ -25,5 +26,18 @@
     <label><input id="sound" type="checkbox"> Fabric sounds</label><label><input id="haptics" type="checkbox"> Haptics</label>
     <p>Pull the fabric with up to three fingers. Start on the background to orbit, or use two fingers to pan and zoom. With a mouse, scroll to zoom and right-drag to pan.</p>
     <p>Focus the viewport and hold Space to grab the fabric at the center. Use the arrow keys to pull or orbit, + and − to zoom, 0 to frame, P to pause, and Ctrl/⌘ Z to undo a tear.</p>
+    <p>With Inspect close-up, tap a visible surface or focus the viewport and press Space to center it.</p>
   </details>
-</div></section></main><script src="studio.bundle.js" defer></script></body></html>
+</div></section></main><script src="studio.bundle.js" defer></script><dialog id="ugc" aria-label="UGC studio">
+<form method="dialog"><strong>UGC studio</strong><button>Close</button></form>
+<div class="ugc-grid">
+<div><div class="ugc-frame"><img src="presenter.png" alt="Generated presenter holding a sample ivory fan"></div>
+<p>AI reference · Sample fan</p></div>
+<div><small>STILL STORYBOARD · 9:16</small>
+<p><button id="ugc-play">Play 24s</button> <output id="ugc-time">0 / 24 s</output></p>
+<div id="ugc-scenes"></div>
+<h2 id="ugc-title"></h2><p id="ugc-line"></p><p id="ugc-action"></p>
+<button id="ugc-copy">Copy Veo 3.1 prompt</button>
+<details><summary>Production prompt</summary><textarea readonly aria-label="Veo prompt"></textarea></details>
+<p>Attach the same presenter image in Veo for each shot. Verify the fan against your product before publishing.</p>
+</div></div></dialog><script defer src="ugc.js"></script></body></html>

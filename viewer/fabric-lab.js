@@ -14,7 +14,7 @@ const sliders=[
 export class FabricLab {
   constructor(avatar,scene,camera,controls,canvas,refresh,resetCamera){
     Object.assign(this,{avatar,scene,camera,controls,canvas,refresh,resetCamera});
-    this.settings={...defaults};this.active=false;this.ray=new T.Raycaster();this.orbit=new Set();
+    this.saved=new Map();this.settings={...defaults};this.active=false;this.ray=new T.Raycaster();this.orbit=new Set();
     this.events=new AbortController();
     const listen=(target,event,fn,capture=false)=>target.addEventListener(event,fn,{capture,signal:this.events.signal});
     for(const [i,[key,label,min,max,step,unit]] of sliders.entries()){
@@ -51,12 +51,19 @@ export class FabricLab {
     this.customView=()=>{byId('views').value='custom';};
     controls.addEventListener('start',this.customView);
   }
-  attach(){
-    this.detach();
-    this.session=new FabricSession(this.avatar,this.scene);
-    this.session.cloth.settings=this.settings;this.session.ao=byId('occlusion').checked;
+  attach(key,active){
+    this.active=active;
+    if(!this.session && (active || this.saved.has(key))){
+      this.session=new FabricSession(this.avatar,this.scene,this.saved.get(key));
+      this.saved.delete(key);
+      this.keyId=key;
+      this.session.cloth.settings=this.settings;
+      this.session.ao=byId('occlusion').checked;
+    }
     this.status();
   }
+  get pulling(){return this.active && byId('fabric-tool').value==='pull';}
+  get inspecting(){return this.active && byId('fabric-tool').value==='inspect';}
   release(){
     if(this.session){
       const ids=Array.from(this.session.cloth.handles.keys());
@@ -65,11 +72,20 @@ export class FabricLab {
     }
     this.orbit.clear();
   }
-  detach(){this.release();this.session?.dispose();this.session=null;}
-  dispose(){this.detach();this.events.abort();this.controls.removeEventListener('start',this.customView);this.audio?.close().catch(()=>{});}
+  detach(){
+    this.release();
+    if(!this.session)return;
+    const {cloth,paused}=this.session;
+    this.saved.get(this.keyId)?.template?.dispose();
+    this.saved.set(this.keyId,{cloth,paused,template:this.session.original.geometry.clone()});
+    this.session.dispose();
+    cloth.field=null;
+    this.session=null;
+  }
+  dispose(){this.detach();for(const saved of this.saved.values())saved.template?.dispose();this.saved.clear();this.events.abort();this.controls.removeEventListener('start',this.customView);this.audio?.close().catch(()=>{});}
   restore(all){
     if(!this.session)return;
-    this.release();this.session.cloth.reset();
+    this.release();this.session.cloth.reset();this.session.conformBody();this.session.cloth.rebuild();
     if(all){
       Object.assign(this.settings,defaults);
       byId('light').value=2.15;byId('light').oninput({target:byId('light')});
@@ -106,24 +122,46 @@ export class FabricLab {
     const r=this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),this.camera);
   }
+  hit(){
+    const targets=[this.session.mesh,...this.avatar.group.children.filter(m=>m.visible&&!m.userData.softPass)];
+    return this.ray.intersectObjects(targets,false)[0];
+  }
   pick(id){
     const session=this.session,c=session.cloth;
     // Test the visible avatar too, so pulling cannot go through a hand or bare skin.
-    const targets=[session.mesh,session.skin,...this.avatar.group.children.filter(m=>m.visible&&!m.userData.softPass)];
-    const hit=this.ray.intersectObjects(targets,false)[0];
+    const hit=this.hit();
     if(hit?.object!==session.mesh)return false;
     const corners=[hit.face.a,hit.face.b,hit.face.c].map(i=>session.particles[i]);
     const weights=hit.barycoord.toArray();
     const particle=corners[weights.indexOf(Math.max(...weights))];
     if(Array.from(c.handles.values()).some(h=>h.id===particle))return false;
-    c.handles.set(id,{id:particle,face:hit.faceIndex,weights,target:hit.point.toArray(),
+    c.handles.set(id,{id:particle,face:hit.faceIndex,weights,start:hit.point.toArray(),target:hit.point.toArray(),
       plane:new T.Plane().setFromNormalAndCoplanarPoint(this.camera.getWorldDirection(new T.Vector3()),hit.point)});
     this.controls.autoRotate=false;byId('spin').setAttribute('aria-pressed','false');
     this.feedback('grab');return true;
   }
+  inspect(){
+    const hit=this.hit();
+    if(!hit)return false;
+    this.controls.autoRotate=false;byId('spin').setAttribute('aria-pressed','false');
+    const direction=this.camera.position.clone().sub(this.controls.target).normalize();
+    this.controls.target.copy(hit.point);
+    this.camera.position.copy(hit.point).addScaledVector(direction,.24);
+    this.controls.update();
+    byId('views').value='custom';
+    this.refresh();
+    return true;
+  }
   down(e){
-    if(!this.session)return;
+    if(!this.session || !this.pulling&&!this.inspecting)return;
     this.canvas.focus({preventScroll:true});
+    if(this.inspecting){
+      if(e.isPrimary && e.button===0){
+        this.point(e);
+        if(this.inspect())e.stopImmediatePropagation();
+      }
+      return;
+    }
     if(!this.session.paused && !this.orbit.size && e.button===0 && !e.shiftKey && !e.ctrlKey && !e.altKey && this.session.cloth.handles.size<3){
       this.point(e);
       if(this.pick(e.pointerId)){this.canvas.setPointerCapture(e.pointerId);e.stopImmediatePropagation();return;}
@@ -139,7 +177,19 @@ export class FabricLab {
     e.stopImmediatePropagation();
   }
   key(e){
-    if(!this.session)return;
+    if(this.inspecting && this.session){
+      if(e.code==='Space'){
+        e.preventDefault();
+        if(!e.repeat){
+          this.ray.setFromCamera(new T.Vector2(),this.camera);
+          this.inspect();
+        }
+      }else if(e.key==='+'||e.key==='=')this.zoom(.86);
+      else if(e.key==='-')this.zoom(1.16);
+      else if(e.key==='0')this.resetCamera();
+      return;
+    }
+    if(!this.pulling || !this.session)return;
     const h=this.session.cloth.handles.get('key');
     if(e.code==='Space'){
       e.preventDefault();
@@ -182,8 +232,14 @@ export class FabricLab {
     byId('pause').textContent=this.session.paused?'Resume':'Pause';
     byId('undo').disabled=!c.history.length;
   }
-  tick(dt,time){
+  tick(dt,time,interaction){
     if(!this.session||document.hidden)return false;
+    if(this.poseRevision!==interaction.poseRevision){
+      this.poseRevision=interaction.poseRevision;
+      this.session.followPose();this.session.sync();this.refresh();
+    }
+    if(!this.active || interaction.grab || this.session.paused)return false;
+    this.session.refreshField();
     const changed=this.session.tick(dt,()=>this.feedback('tear'));
     if(time>=(this.nextStatus||0)){
       this.status();this.nextStatus=time+120;
