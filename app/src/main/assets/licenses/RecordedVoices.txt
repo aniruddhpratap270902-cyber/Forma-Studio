@@ -1,0 +1,53 @@
+Recorded voice assets
+
+AuraVoice
+Source https://opengameart.org/content/female-hurt-grunts-groans
+Original female_hurt_grunts_groans_1.ogg
+License CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Publisher describes these as her recorded voice-over effects.
+Files voice/recorded/aura-0.wav through aura-6.wav are individual utterances.
+
+Cicifyre
+Source https://opengameart.org/content/female-rpg-voice-starter-pack
+Original RPG Voice Starter Pack.zip, Type 2 and Type 3.
+License CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Files cici-2-1.wav through cici-3-3.wav are damaged1–3.wav.
+Files cici-*-attack-*.wav and cici-*-jump-*.wav are additional effort takes.
+The two timbres are performances supplied by the same publisher.
+
+Nox Sound Design — Voices Essentials
+Source https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound
+License CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Files nox-v1-*.wav and nox-v2-*.wav are takes from the two recorded female
+performances in Essentials_Series_NOX_SOUND.zip. The number after “take”
+identifies the separate breath selected from a longer recorded sequence.
+
+PlumpDev — Female Gruntwork - 1
+Source https://opengameart.org/content/female-gruntwork-1
+License CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Files gruntwork-*.wav are excerpts from FEMALE_Gruntwork_1.mp3.
+
+SkyRae — Female Warrior Grunts
+Source https://opengameart.org/content/female-warrior-grunts
+License CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Files skyrae-*.wav are excerpts from Grunts HD Deep.mp3.
+
+Pascal Belin, Sarah Fillion-Bilodeau, Frédéric Gosselin, and Régis Trapeau
+The Montreal Affective Voices (Belin et al., Behavior Research Methods, 2008).
+Source https://doi.org/10.5281/zenodo.17036776
+License CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Files montreal-*.wav are adult female surprise and pain performances.
+
+Yuan Gong, Jin Yu, and James Glass — VocalSound (ICASSP 2022)
+Source https://github.com/YuanGongND/vocalsound
+Paper https://doi.org/10.1109/ICASSP43922.2022.9746828
+Mirror https://huggingface.co/datasets/gijs/speech-utterances
+License CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Files vocalsound-*.wav contain edited sighs and short intakes of breath from
+the adult female recordings. Their filenames retain the source identifier.
+The edited VocalSound clips are distributed under the same CC BY-SA 4.0 license.
+
+Existing AuraVoice and Cicifyre files are preserved byte for byte.
+The additional clips were trimmed, level-matched, and converted to mono
+PCM16 WAV with short edge fades. Original pitch and speed were retained.
+Sources retrieved 2026-12-11.
