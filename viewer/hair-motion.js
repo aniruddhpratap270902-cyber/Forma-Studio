@@ -86,14 +86,16 @@ function bodyContacts(avatar) {
   };
 }
 
-export function guideMotion(mesh,avatar,guides,bindings,style,ornaments){
+export function guideMotion(mesh,avatar,guides,bindings,style){
   const buffer=mesh.geometry.attributes.position, rest=buffer.array.slice();
   const body=avatar.bodySurface.mesh, inverse=new T.Matrix4(), point=vector(), delta=vector(), target=vector();
   const contacts=guides.length?bodyContacts(avatar):null;
   const drivers=avatar.bones.filter(b=>/Head$|Neck|Spine|Shoulder|Arm/.test(b.name));
   const last=drivers.map(()=>new T.Matrix4());
-  const stiffness=style.tail==='braid'||style.tail==='rope'||style.curl?340:style.length<1?410:145;
-  const damping=Math.exp(-(style.curl?12:9)*step);
+  const stiffness=style.curl||style.blunt?340:145;
+  const rootWeights=Float32Array.from({length:Math.max(0,...bindings.map(b=>b.count))},
+    (_,i)=>Math.exp(-Math.floor(i/3)*.7));
+
   for(const g of guides){
     g.samples=[];
     for(let j=0;j<=g.steps;j+=3)g.samples.push(j);
@@ -101,6 +103,18 @@ export function guideMotion(mesh,avatar,guides,bindings,style,ornaments){
     g.positions=g.samples.map(j=>g.centers[j].clone().applyMatrix4(mesh.matrixWorld));
     g.old=g.positions.map(p=>p.clone());
     g.lengths=g.positions.map((p,i)=>i?p.distanceTo(g.positions[i-1]):0);
+    // Use the free arc length in metres rather than the entire guide.
+    // Short fringe recovers faster, while woven lengths move as a stiffer unit.
+    let length=0;
+    for(let i=1;i<g.samples.length;i++){
+      const portion=T.MathUtils.clamp((g.samples[i]-g.pin*g.steps)/(g.samples[i]-g.samples[i-1]),0,1);
+      length+=portion*g.lengths[i];
+    }
+    const short=1-T.MathUtils.smoothstep(length,.045,.28);
+    const woven=g.woven;
+    g.recovery=stiffness+short*215+(woven?180:0);
+    g.damping=Math.exp(-((style.curl?12:9)+3*short+(woven?4:0))*step);
+    g.compliance=(woven?.000035:style.curl?.00008:.0004)/(step*step);
     g.bend=g.positions.map((p,i)=>i>1?p.distanceTo(g.positions[i-2]):0);
     g.stretchLambda=new Float64Array(g.samples.length);
     g.bendLambda=new Float64Array(g.samples.length);
@@ -145,7 +159,7 @@ export function guideMotion(mesh,avatar,guides,bindings,style,ornaments){
         target.applyMatrix4(body.matrixWorld).applyMatrix4(inverse).sub(binding.rest);
         for(let i=0;i<binding.count;i++){
           const n=binding.start+i;
-          point.fromArray(rest,3*n).addScaledVector(target,Math.exp(-Math.floor(i/3)*.7));
+          point.fromArray(rest,3*n).addScaledVector(target,rootWeights[i]);
           buffer.setXYZ(n,point.x,point.y,point.z);
         }
       }
@@ -165,23 +179,25 @@ export function guideMotion(mesh,avatar,guides,bindings,style,ornaments){
           const j=g.samples[i];
           target.copy(g.centers[j]).applyMatrix4(mesh.matrixWorld);
           if(i<2||j<=g.pin*g.steps){p[i].copy(target);g.old[i].copy(target);continue;}
-          delta.subVectors(p[i],g.old[i]).multiplyScalar(damping);
+          delta.subVectors(p[i],g.old[i]).multiplyScalar(g.damping);
           airRelative.copy(wind).multiplyScalar(step).sub(delta);
           // Limit the acceleration of a guide at strong gusts; roots remain pinned.
           drag.copy(airRelative).multiplyScalar(Math.min(.4,2.5*airRelative.length()));
           delta.add(drag.clampLength(0,24*step*step));
           g.old[i].copy(p[i]);
-          p[i].add(delta).addScaledVector(target.sub(p[i]),stiffness*step*step);
+          p[i].add(delta).addScaledVector(target.sub(p[i]),g.recovery*step*step);
           // The styled rest curve already includes most of its gravitational sag.
           p[i].y-=9.81*.16*step*step;
         }
         g.stretchLambda.fill(0);g.bendLambda.fill(0);
         for(let iter=0;iter<4;iter++)for(let i=2;i<p.length;i++){
           if(g.samples[i]<=g.pin*g.steps)continue;
-          constrain(g,i,i-2,g.bend[i],((style.curl||style.tail==='braid') ? .00008 : .0004)/(step*step),g.bendLambda);
+          constrain(g,i,i-2,g.bend[i],g.compliance,g.bendLambda);
           constrain(g,i,i-1,g.lengths[i],.000001/(step*step),g.stretchLambda);
-          contacts.project(p[i],g.old[i]);
-
+          // Resolve fringe contact once on the rendered vertices below.
+          // Reprojecting short guides in every iteration can inject energy
+          // when the head field and bend constraint disagree at the brow.
+          if(!g.fringeContact)contacts.project(p[i],g.old[i]);
         }
         for(let i=2;i<p.length;i++)maxChange=Math.max(maxChange,p[i].distanceToSquared(g.old[i]));
       }
@@ -209,13 +225,6 @@ export function guideMotion(mesh,avatar,guides,bindings,style,ornaments){
             point.applyMatrix4(inverse);
             buffer.setXYZ(n,point.x,point.y,point.z);
           }
-        }
-      }
-      for(const {guide:g,row,start,count} of ornaments){
-        const lo=Math.min(Math.floor(row/3),g.samples.length-2);
-        delta.lerpVectors(g.shift[lo],g.shift[lo+1],(row-g.samples[lo])/(g.samples[lo+1]-g.samples[lo]));
-        for(let i=start;i<start+count;i++){
-          point.fromArray(rest,3*i).add(delta);buffer.setXYZ(i,point.x,point.y,point.z);
         }
       }
       buffer.needsUpdate=true;

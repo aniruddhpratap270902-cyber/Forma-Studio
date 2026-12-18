@@ -1,0 +1,45 @@
+# Hair implementation and research
+
+## Character and asset audit
+
+Forma Studio ships a MakeHuman body in metres, with 14,517 render vertices and 26,756 triangles recorded in its manifest. The runtime reshapes the body from shapes.bin, recomputes joint helpers and skins the body, brows and lashes. The female skin atlases contain photographic scalp stubble. Removing mesh geometry alone left it visible from behind. Bob and pixie previously loaded independent GLB hair proxies, and lob stretched the bob. The remaining styles used a closed, opaque cap, polygonal locks, a conventional lit material and one spring for all free lengths. The fitter added 4.5% of the fitted head radius even at the scalp. The selector serialized full avatar reconfiguration on every change.
+
+The original body GLB, shape targets, bones and morph equations are retained. The three female skin images now use a UV mask rasterized from head triangles and clean skin sampled from the same texture. The repair extrapolates the mask across UV chart boundaries before filtering. Lossless WebP preserves decoded RGB outside the mask. The studio now configures the body with an empty hair slot for every style. The visible Shaved option constructs zero groom resources. Brows and lashes continue to use their own proxy slots.
+
+## Groom construction and lifetime
+
+All 85 styled entries use their existing catalogue names. Hair-only edits dispose the current instance, coalesce pending work on the next animation frame and check the selection revision before fitting. Body and outfit edits invalidate pending hair work. Hair-only fitting temporarily evaluates the shaped body in bind pose and restores each bone transform before rendering.
+
+Scalp azimuth and polar angle form a procedural chart. Regional hairline, short boundary fibres, part, lengths and curl phases are deterministic. Spatially binned triangles accelerate radial queries. A per-shape radial cache is invalidated when the position attribute changes. Ray intersections supply triangle vertex IDs and barycentric weights for bound roots. Each pose evaluates the root against the three skinned vertices. Gathered guides converge across a stereographic chart toward a fitted fastening point. Braid crossovers, pinned wraps, bob perimeters, fringe profiles, curls and ornaments derive from the catalogue parameters. Procedural styling allows a new body shape to be fitted without loading a second copy of the human mesh. The default build generates its cards on demand.
+
+The 256 by 128 four-clump atlas packs filtered fibre coverage in alpha and pigmentation variation in RGB. Each tapered ribbon has a curved cross section. A groom uses one indexed mesh, vertex colours and one alpha-tested material. The close mesh has a second, longitudinally decimated index sequence for distant views. Both share a single GPU index buffer. Changes to camera distance select the index sequence. The viewer reuses its shadow map for camera-only movement.
+
+The direct-light shader uses two strand-aligned lobes. UV derivatives recover the longitudinal direction as cards move. The neutral primary lobe varies as (1 − (T·H)²)^32. A broader shifted lobe uses pigment tint, and a back-facing diffuse term approximates transmission. The studio colour picker, scene lights, mipmapping, depth testing and alpha-tested shadow pass remain in the rendering path. Pigment and roughness parameters are appearance controls. They have no measured melanin or optical calibration.
+
+## Dynamics and parameters
+
+Free guides sample every third card row and the last row. World-space Verlet prediction follows moving roots. The 1/60 s accumulator caps catch-up at four steps. The solver applies four iterations of XPBD distances and second-neighbour chord constraints with root and orientation pins. For each constraint, delta lambda equals (−C − alphaTilde × lambda) divided by the sum of the movable inverse masses and alphaTilde, where alphaTilde equals compliance divided by the squared timestep. Multipliers reset for each timestep. Chord lengths and rest-shape attraction preserve authored curls approximately.
+
+The effective inverse mass for a movable guide particle is one. Stretch compliance is 0.000001 in these normalized solver units. Bend chord compliance is 0.00008 for curls or a braided tail and 0.0004 otherwise. Rest attraction is 145, 340 or 410 per second squared according to style. Damping uses exp(−c × dt) with c of 9 or 12 per second. The styled rest curve already includes sag, so incremental gravity uses 16% of 9.81 m/s². These are tuned bundle parameters. An optional world-space air velocity drives quadratic relative-air drag. The fitting room defaults to still air. Neighbour pairs constrain local clump spacing. Wrapped buns stay pinned.
+
+Body and clothing vertices fit skeletal ellipsoids. Guide contact damps relative displacement. A cached 8 mm signed-distance field of the upper body corrects interpolated free card vertices in bone-relative coordinates. A 2 mm clearance allows for the field resolution. The clothed ellipsoids supplement this skin field. Regions near blended joints, garment folds, individual ears and rapidly moving limbs still require broader validation. There is no independent material twist degree of freedom, swept self-collision, or full strand-by-strand cloth contact.
+
+## Reproduction
+
+Run from the repository root with the existing Node and Android toolchains.
+
+1. Run `npm run bundle` and `.\gradlew.bat assembleDebug testDebugUnitTest --offline`.
+2. Run `npm run test:hair`, `npm run test:hair-contact`, `npm run test:human` and `npm run test:fabric`.
+3. Run `npm run build:groom-exporter`, then `node build/export-groom.mjs "Side braid" build/side-braid.json`. The file contains metre-space points, half widths, root triangle IDs and weights, pin fractions and a topology hash.
+4. To reproduce the scalp repair from the original skin images, run `node build/export-groom.mjs --scalp-uv build/body-uv.json`, then `python tools/repair-scalp.py ORIGINAL_SKINS_DIR build/body-uv.json OUTPUT_DIR`. Supply the original atlas directory and a separate output directory. Python requires NumPy, SciPy and Pillow.
+5. On Windows, run `node tools/check-hair-device.mjs PORT DEVICE_SERIAL` against the foreground debug WebView's forwarded DevTools socket. This records five views, turntable timings, a 100-selection sweep and the GPU object balance.
+
+## Research and licensing
+
+Epic's guide/instance separation and curve interpolation informed the division between style instructions, fitted surfaces and simulated instances. The implementation remains in the existing WebGL2 renderer. [Groom components](https://dev.epicgames.com/documentation/unreal-engine/groom-components-and-assets-in-unreal-engine), [groom physics](https://dev.epicgames.com/documentation/unreal-engine/hair-physics-in-unreal-engine---overview), [hair rendering and simulation](https://dev.epicgames.com/documentation/unreal-engine/hair-rendering-and-simulation-in-unreal-engine).
+
+The distance solver follows the XPBD compliance equation. Discrete rod theory motivates preserving rest curvature. Second-neighbour chords and shape attraction approximate it without a material-frame solver. [XPBD](https://matthias-research.github.io/pages/publications/XPBD.pdf), [Discrete Elastic Rods](https://doi.org/10.1145/1360612.1360662), [PositionBasedDynamics](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics).
+
+Multiple measured hair highlights motivated the inexpensive dual-lobe approximation. Blender's pigment controls provide a comparison with an offline renderer. An RGB picker remains important for saved studio profiles. [Marschner et al.](https://www.cs.cornell.edu/~srm/publications/SG03-hair-abstract.html), [Blender Principled Hair](https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/hair_principled.html), [GPU Gems hair rendering](https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-23-hair-animation-and-rendering-nalu-demo).
+
+The project uses the existing Three.js MIT runtime and the original MakeHuman/MPFB assets identified as CC0 in the manifest. All new hair algorithms and atlas generation are local code. External engines, vendor shaders, datasets and third-party groom assets were not imported. The supplied Blender curve/solver documentation and rod-paper links were not all retrievable in this environment. Relevant comparison implementations and interoperability references include [Blender curve interpolation](https://docs.blender.org/manual/en/latest/modeling/geometry_nodes/hair/generation/interpolate_hair_curves.html), [Blender XPBD](https://developer.blender.org/docs/features/nodes/xpbd_solver/), [Zephyr3D](https://zephyr3d.org/doc/en/material-hair), [Filament](https://github.com/google/filament), [Filament materials](https://google.github.io/filament/Filament.md.html), [TressFX](https://github.com/GPUOpen-Effects/TressFX) and [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).

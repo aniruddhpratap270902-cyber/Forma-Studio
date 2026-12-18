@@ -145,8 +145,9 @@ ${fabric ? 'uniform vec3 boneLag['+motion.length+'];' : ''}
           'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.66,.55),contactWeight*.16);'+skinColor));
 
     if(!fabric){
-      applySkinLighting(shader);
-      applySkinDetail(shader,pelvicPose);
+      // Detail first: the lighting pass extends its relief and roughness.
+      applySkinDetail(shader,pelvicPose,mat.userData.yunaSkin);
+      applySkinLighting(shader,mat.userData.softIvory,mat.userData.yunaSkin,mat.userData.yunaDetail,mat.userData.hairTint);
     }
   };
   mat.needsUpdate = true;

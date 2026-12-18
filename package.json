@@ -4,6 +4,7 @@
     "test:fabric": "esbuild viewer/fabric.test.js --bundle --platform=node --format=esm --outfile=build/fabric-check.mjs && node build/fabric-check.mjs",
     "bundle": "esbuild viewer/studio.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/studio.bundle.js && esbuild viewer/physiology-worker.js --bundle --minify --target=chrome100 --outfile=app/src/main/assets/physiology-worker.js",
     "test:human": "node --test viewer/physiology.test.mjs && esbuild viewer/breath-field.test.js --bundle --platform=node --format=esm --outfile=build/breath-check.mjs && node build/breath-check.mjs",
+    "test:profiles": "esbuild viewer/model-profiles.test.js --bundle --platform=node --format=esm --outfile=build/profile-test.mjs && node build/profile-test.mjs",
     "test:hair": "esbuild viewer/hair.test.js --bundle --platform=node --format=esm --outfile=build/hair-test.mjs && node build/hair-test.mjs",
     "build:groom-exporter": "esbuild tools/export-groom.js --bundle --platform=node --format=esm --outfile=build/export-groom.mjs",
     "test:hair-contact": "esbuild viewer/hair-contact.test.js --bundle --platform=node --format=esm --outfile=build/hair-contact.mjs && node build/hair-contact.mjs",

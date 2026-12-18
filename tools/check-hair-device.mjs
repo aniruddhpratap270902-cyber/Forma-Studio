@@ -24,15 +24,16 @@ for(let retry=0;retry<120;retry++){
 await evaluate("document.querySelector('[data-tab=hair]').click()");
 const selected=await evaluate("options.querySelector('select').value");
 const select=name=>evaluate("(()=>{const s=options.querySelector('select');s.value="+JSON.stringify(name)+";s.dispatchEvent(new Event('change'))})()");
+const names=await evaluate("Array.from(options.querySelector('select').options,o=>o.value)");
 try{
   await evaluate("if(document.getElementById('focus').textContent.includes('Close-up'))document.getElementById('focus').click()");
-  for(const name of ['French bob','Straight hair','Tight curls','High ponytail','Gajra bun']){
+  for(const name of names){
     await select(name);await delay(850);
     const status=await evaluate("document.getElementById('status').textContent");
     if(status)throw Error(status);
     await writeFile('validation/hair/device-'+name+'.png',execFileSync(adb,['-s',serial,'exec-out','screencap','-p'],{maxBuffer:10000000}));
   }
-  for(const name of ['French bob','Gajra bun']){
+  for(const name of ['French bob','Low bun']){
     await select(name);
     const timing=await evaluate(`(async()=>{
       const spin=document.getElementById('spin'),times=[];
@@ -48,7 +49,6 @@ try{
     })()`);
     console.log(name,'turntable WebView rAF milliseconds',timing);
   }
-const names=await evaluate("Array.from(options.querySelector('select').options,o=>o.value)");
 const run=async name=>{
   await select(name);
   await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))))");
@@ -72,7 +72,7 @@ await evaluate(`(()=>{
     await run(name);
     if(i%20===19)console.log(i+1,'selections');
   }
-  await evaluate(`(()=>{for(const name of ['Straight hair','High ponytail','Straight hair','French bob']){
+  await evaluate(`(()=>{for(const name of ['Long layers','High ponytail','Curly shag','French bob']){
     const s=options.querySelector('select');s.value=name;s.dispatchEvent(new Event('change'));
   }})()`);
   await delay(1000);

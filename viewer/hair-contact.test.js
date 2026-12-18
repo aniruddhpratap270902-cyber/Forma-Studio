@@ -16,7 +16,7 @@ const neutral=head.quaternion.clone(), normal=new Float32Array(3);
 const body=avatar.bodySurface;
 const field=new BodyField(body.mesh.geometry.attributes.position.array,body.indices,.006);
 const p=new T.Vector3(),q=new T.Vector3();
-for(const name of ['Side-parted hair','Butterfly cut','Long bob (Lob)','Straight hair','Tight curls','Side braid','High ponytail']){
+for(const name of Object.keys(hairStyles)){
   const rows=[];
   const groom=fitHair(avatar,hairStyles[name],'#4e362c',({start,centers,free,pin})=>{
     if(free)rows.push({start,steps:centers.length-1,pin});

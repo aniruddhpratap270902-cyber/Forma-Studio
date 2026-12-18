@@ -6,10 +6,13 @@ const [dir,mode='sample',port='19246']=process.argv.slice(2);
 await mkdir(dir,{recursive:true});
 // Only the debug session receives this camera harness. Never persist the test fits.
 const inspect=mode==='tear-inspect-bundle';
-const release=mode==='tear-release-bundle';
+const pelvisCapture=mode==='tear-pelvis-bundle';
+const detailCapture=mode==='tear-detail-bundle'||pelvisCapture;
+const release=mode==='tear-release-bundle'||detailCapture;
 const tear=mode==='tear-bundle'||mode==='tear'||inspect||release;
 const hook=`
-window.fitAudit=async function(bustShape,cupLabel,size,outfit=0,nippleType){
+${pelvisCapture?"import {applyLimb} from './limb-motion';":''}
+window.fitAudit=async function(bustShape,cupLabel,size,outfit=0,nippleType,view='front'){
   if(!avatar||first||busy)return null;
   renderer.setAnimationLoop(null);
   const start=performance.now();
@@ -30,7 +33,8 @@ window.fitAudit=async function(bustShape,cupLabel,size,outfit=0,nippleType){
   const session=lab.session,c=session.cloth;
   let id=-1,best=Infinity;
   for(let i=0;i<c.free.length;i++){
-    const d=Math.hypot(c.pos[3*i]-.087,c.pos[3*i+1]-.699*h,c.pos[3*i+2]-.31);
+    const d=Math.hypot(c.pos[3*i]-.087,c.pos[3*i+1]-${pelvisCapture ? .48 : .699}*h,
+      c.pos[3*i+2]-${pelvisCapture ? .14 : .31});
     if(c.free[i]&&d<best){best=d;id=i;}
   }
   const corner=c.faces.indexOf(id),weights=[0,0,0];weights[corner%3]=1;
@@ -67,23 +71,41 @@ window.fitAudit=async function(bustShape,cupLabel,size,outfit=0,nippleType){
   session.sync();
   ${inspect?'session.mesh.visible=false;':''}
   `:''}
-  const shot=camera.clone();shot.aspect=1;shot.updateProjectionMatrix();
+  const shot=camera.clone();shot.aspect=${detailCapture?'16/9':'1'};shot.updateProjectionMatrix();
   const target=nippleType ? avatar.bodySurface.mesh.geometry.userData.papillaCenters[1].clone() :
     new T.Vector3(0,h*.69,.068);
+  ${pelvisCapture?`
+  const mesh=avatar.bodySurface.mesh;
+  const detail=mesh.geometry.attributes.skinDetailCoord;
+  const rear=view==='rear';
+  let nearest=-1, nearestError=Infinity;
+  for(let i=0;i<detail.count;i++){
+    const error=Math.hypot(detail.getX(i),rear?detail.getZ(i):detail.getY(i)-.55);
+    if(error<nearestError){nearestError=error;nearest=i;}
+  }
+  if(nearest<0||nearestError>.08)throw Error('Pelvic surface landmark unavailable');
+  applyLimb(interaction.limbs.LeftLeg,[8,32,1,10]);
+  applyLimb(interaction.limbs.RightLeg,[7,32,-1,10]);
+  interaction.awake=true;interaction.tick(.016);avatar.group.updateMatrixWorld(true);
+  mesh.getVertexPosition(nearest,target).applyMatrix4(mesh.matrixWorld);
+  `:''}
   const fitted=performance.now();
-  const views=nippleType ? [[0,0],[.65,0],[1.1,0],[.65,-.28]] :
-    Array.from({length:8},(_,i)=>[i*Math.PI/4,0]);
-  if(!nippleType && (cupLabel==='L'||${tear}))views.push([0,.42],[.8,.42],[0,-.38],[-.8,-.38]);
-  renderer.setPixelRatio(1);renderer.setSize(size*4,size*views.length/4,false);
+  const views=${pelvisCapture?'[[rear ? Math.PI-.12 : .12,-.56]]':detailCapture?'[[.55,-.04]]':`nippleType ? [[0,0],[.65,0],[1.1,0],[.65,-.28]] :
+    Array.from({length:8},(_,i)=>[i*Math.PI/4,0])`};
+  if(!${detailCapture} && !nippleType && (cupLabel==='L'||${tear}))views.push([0,.42],[.8,.42],[0,-.38],[-.8,-.38]);
+  const tileWidth=size,tileHeight=${detailCapture?'Math.round(size*9/16)':'size'};
+  const columns=${detailCapture?'1':'4'}, rows=views.length/columns;
+  renderer.setPixelRatio(1);renderer.setSize(tileWidth*columns,tileHeight*rows,false);
   renderer.setScissorTest(true);
   for(const [i,[yaw,pitch]] of views.entries()){
-    shot.position.setFromSphericalCoords(nippleType ? .19 : ${tear?.68:.79}*h,Math.PI/2-pitch,yaw).add(target);
-    const x=(i%4)*size,y=(views.length/4-1-Math.floor(i/4))*size;
-    renderer.setViewport(x,y,size,size);renderer.setScissor(x,y,size,size);
+    const distance=${pelvisCapture?'.31':`nippleType ? ${detailCapture?'.32':'.19'} : ${tear?.68:.79}*h`};
+    shot.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(target);
+    const x=i%columns*tileWidth,y=(rows-1-Math.floor(i/columns))*tileHeight;
+    renderer.setViewport(x,y,tileWidth,tileHeight);renderer.setScissor(x,y,tileWidth,tileHeight);
     shot.lookAt(target);renderer.render(scene,shot);
   }
   if(renderer.getContext().isContextLost())throw Error('Lost WebGL context');
-  const image=renderer.domElement.toDataURL('image/jpeg',.92).split(',')[1];
+  const image=renderer.domElement.toDataURL(${detailCapture?"'image/png'":"'image/jpeg'"},.92).split(',')[1];
   window.fitTimes=[fitted-start,performance.now()-fitted];
   return image;
 };

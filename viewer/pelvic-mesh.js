@@ -1,5 +1,5 @@
 import { BufferAttribute, MathUtils, Vector3, Vector4 } from 'three';
-import { pelvicCoordinates } from './skin-detail';
+import { pelvicCoordinates, pelvicRelief } from './pelvic-anatomy';
 import { fitPapillae, papillaLandmarks } from './papilla';
 
 // Red-green triangle refinement. Neighbors that share a subdivided edge
@@ -52,14 +52,16 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
     const u=chart.getX(i), v=chart.getY(i);
     return u>.723 && u<.992 && v>.388 && v<.646;
   }
-  for(const [breadth,reach,bustRadius] of [[2.8,2.40,chestRadius],[1.62,1.50,.63*chestRadius],[.94,.98,.053],[0,0,.024],[0,0,.013]]){
+  const passes=[[2.8,2.40,chestRadius],[1.62,1.50,.63*chestRadius],[.94,.98,.065],[.57,.67,.025],[0,0,.013]];
+  for(const [breadth,reach,bustRadius] of passes){
     for(const {indices:[a,b,c]} of triangles){
       p.copy(positions[a]).add(positions[b]).add(positions[c]).multiplyScalar(1/3);
       sample(p.x,p.y,p.z,coords);
-      const pelvic=breadth>0 && Math.abs(coords.x)<=breadth && (coords.y>-.26 && coords.y<1.23 || Math.abs(coords.z)<reach);
+      const pelvic=breadth>0 && Math.abs(coords.x)<=breadth &&
+        (coords.y>-.26 && coords.y<1.23 || Math.abs(coords.z)<reach);
       // Refine the projected breast contour a second time near the apex.
       // The shared edge splits keep the surrounding skin continuous.
-      const centers=bustRadius<=.053?papillaCenters:chestCenters;
+      const centers=bustRadius<=.065?papillaCenters:chestCenters;
       const chest=bustRadius>0 && centers.some(center=>center.distanceToSquared(p)<bustRadius**2);
       const facial=bustRadius===chestRadius && onFace(a) && onFace(b) && onFace(c);
       if(!pelvic && !chest && !facial)continue;
@@ -115,16 +117,16 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
       MathUtils.smoothstep(level,-.113,-.043)*(1-MathUtils.smoothstep(level,.050,.116));
     const refinedVertex=patchWeld.has(weld[i]);
     if(refinedVertex)affected.add(i);
-    const inPatch=refinedVertex && point.y<chestCenters[0].y-chestRadius;
-    if(!inPatch && transition<.001 && i<originalCount)continue;
+    const pelvic=point.y<chestCenters[0].y-chestRadius && lateral<.105;
+    if(!pelvic && transition<.001 && i<originalCount)continue;
     const weightsAt=new Map(weights[i]);
     sample(point.x,point.y,point.z,coords);
-    const center=inPatch ? (1-MathUtils.smoothstep(Math.abs(coords.x),.19,1.53))*
+    const center=pelvic ? (1-MathUtils.smoothstep(Math.abs(coords.x),.24,1.60))*
       Math.max(1-MathUtils.smoothstep(Math.abs(coords.y-.53),.45,1.06),
         1-MathUtils.smoothstep(Math.abs(coords.z),.62,1.54)) : 0;
     const leg=(1-MathUtils.smoothstep(level-.60*lateral,-.077,.042))*
       MathUtils.smoothstep(lateral,.008,.073)*(1-.76*center);
-    const alter=Math.max(.92*transition,.64*center);
+    const alter=Math.max(.92*transition,.86*center);
     const thigh=point.x>=0?left:right;
     for(const [bone,weight] of weightsAt)weightsAt.set(bone,weight*(1-alter));
     if(alter>0){
@@ -139,31 +141,42 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
     }
   }
 
+  const papillaGroups=papillaCenters.map(center=>positions.flatMap((point,i)=>
+    Math.sign(point.x)===Math.sign(center.x) && point.distanceToSquared(center)<.112**2?[i]:[]));
+  for(const group of papillaGroups)for(const i of group)affected.add(i);
   // Include the faces bordering the patch when recomputing shared normals.
   const normalFaces=triangles.filter(t=>t.indices.some(i=>affected.has(i))).flatMap(t=>t.indices);
   const normals=new Float32Array(nextWeld*3);
   const rest=new Float32Array(weld.length*3);
-  const papillaGroups=papillaCenters.map(center=>[...affected].filter(i=>positions[i].distanceToSquared(center)<.087**2));
-  const breastWelds=new Set([...affected].filter(i=>chestCenters.some(center=>
-    positions[i].distanceToSquared(center)<.104**2)).map(i=>weld[i]));
-  const chestNeighbors=new Map();
+  const surfaceNeighbors=new Map();
   const representatives=new Map();
-  for(const i of affected)if(breastWelds.has(weld[i]))representatives.set(weld[i],i);
+  const fairWeight=new Float32Array(nextWeld), pelvicWeight=new Float32Array(nextWeld);
+  for(const i of affected){
+    const point=positions[i], id=weld[i];
+    const chestDistance=Math.min(...chestCenters.map(center=>center.distanceTo(point)));
+    const chest=1-MathUtils.smoothstep(chestDistance,.064,.103);
+    sample(point.x,point.y,point.z,coords);
+    const side=Math.abs(coords.x);
+    const front=(1-MathUtils.smoothstep(side,.60,2.06))*
+      MathUtils.smoothstep(coords.y,-.57,-.25)*(1-MathUtils.smoothstep(coords.y,.99,1.46));
+    const rear=(1-MathUtils.smoothstep(side,.49,1.88))*
+      (1-MathUtils.smoothstep(Math.abs(coords.z),.86,2.16));
+    const pelvic=Math.max(front,rear);
+    if(!chest&&!pelvic)continue;
+    representatives.set(id,i);
+    fairWeight[id]=Math.max(chest,pelvic);
+    pelvicWeight[id]=pelvic;
+  }
   for(let t=0;t<normalFaces.length;t+=3){
     for(let k=0;k<3;k++){
       const id=weld[normalFaces[t+k]];
-      if(!breastWelds.has(id))continue;
-      if(!chestNeighbors.has(id))chestNeighbors.set(id,new Map());
-      const ring=chestNeighbors.get(id);
+      if(!fairWeight[id])continue;
+      if(!surfaceNeighbors.has(id))surfaceNeighbors.set(id,new Map());
+      const ring=surfaceNeighbors.get(id);
       for(const j of [normalFaces[t+(k+1)%3],normalFaces[t+(k+2)%3]])ring.set(weld[j],j);
     }
   }
   const correction=new Float32Array(nextWeld*3);
-  const chestWeights=new Float32Array(nextWeld);
-  for(const [id,i] of representatives){
-    const distance=Math.min(...chestCenters.map(center=>center.distanceTo(positions[i])));
-    chestWeights[id]=1-MathUtils.smoothstep(distance,.064,.103);
-  }
   function fit(basePositions,gender,papilla){
     const {position,normal}=geometry.attributes;
     const mid=new Vector3(), delta=new Vector3(), direction=new Vector3();
@@ -194,16 +207,12 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
       detail(rest[3*i],rest[3*i+1],rest[3*i+2],coords);
       coord.setXYZW(i,coords.x,coords.y,coords.z,coords.w);
     }
-    for(const i of affected){
-      p.fromBufferAttribute(position,i);
-      coords.fromBufferAttribute(coord,i);
-      p.addScaledVector(q.fromBufferAttribute(normal,i),surfaceRelief(coords));
-      position.setXYZ(i,p.x,p.y,p.z);
-    }
-    // Remove small facet ridges without moving the overall breast contour.
+    // Remove large-scale facet ridges before adding the anatomical folds.
     // Use one correction per welded vertex, including at UV boundaries.
-    for(let pass=0;pass<2;pass++){
-      for(const [id,ring] of chestNeighbors){
+    for(let pass=0;pass<4;pass++){
+      for(const [id,ring] of surfaceNeighbors){
+        const pelvic=pelvicWeight[id];
+        if(pass>=2&&!pelvic)continue;
         const i=representatives.get(id);
         p.fromBufferAttribute(position,i);
         direction.set(0,0,0);
@@ -215,12 +224,19 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
           weight+=w;
         }
         q.fromBufferAttribute(normal,i);
-        q.multiplyScalar(direction.dot(q)*.52*chestWeights[id]/weight).clampLength(0,.00065).toArray(correction,id*3);
+        q.multiplyScalar(direction.dot(q)*(.52+.20*pelvic)*fairWeight[id]/weight)
+          .clampLength(0,.00065+.0013*pelvic).toArray(correction,id*3);
       }
-      for(const i of affected)if(breastWelds.has(weld[i])){
+      for(const i of affected)if(fairWeight[weld[i]] && (pass<2||pelvicWeight[weld[i]])){
         p.fromBufferAttribute(position,i).add(q.fromArray(correction,3*weld[i]));
         position.setXYZ(i,p.x,p.y,p.z);
       }
+    }
+    for(const i of affected){
+      p.fromBufferAttribute(position,i);
+      coords.fromBufferAttribute(coord,i);
+      p.addScaledVector(q.fromBufferAttribute(normal,i),pelvicRelief(coords));
+      position.setXYZ(i,p.x,p.y,p.z);
     }
     fitPapillae(geometry,papillaGroups,rest,basePositions,gender,papilla);
     geometry.setAttribute('skinDetailCoord',coord);
@@ -244,16 +260,16 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
     // the surrounding skin. Every copy of a welded vertex gets the same normal.
     const detailCoord=geometry.getAttribute('papillaCoord');
     for(let pass=0;pass<2;pass++){
-      for(const [id,ring] of chestNeighbors){
+      for(const [id,ring] of surfaceNeighbors){
         const i=representatives.get(id);
         p.fromBufferAttribute(normal,i);
         const r=Math.hypot(detailCoord.getX(i),detailCoord.getY(i));
         const protect=detailCoord.getZ(i)>0?MathUtils.smoothstep(r,.007,.015):1;
         direction.set(0,0,0);
         for(const j of ring.values())direction.add(q.fromBufferAttribute(normal,j));
-        p.lerp(direction.normalize(),.36*protect*chestWeights[id]).normalize().toArray(correction,id*3);
+        p.lerp(direction.normalize(),(.36+.12*pelvicWeight[id])*protect*fairWeight[id]).normalize().toArray(correction,id*3);
       }
-      for(const i of affected)if(breastWelds.has(weld[i])){
+      for(const i of affected)if(fairWeight[weld[i]]){
         p.fromArray(correction,3*weld[i]);
         normal.setXYZ(i,p.x,p.y,p.z);
       }
@@ -267,26 +283,4 @@ export function refinePelvicMesh(geometry, source, mapping, base, boneNames) {
     });
   }
   return {indices,parents,fit,interpolateMorph};
-}
-
-const bell=(x,y)=>Math.exp(-(x*x+y*y));
-
-// A closed exterior surface. Ridges, recesses and the lip of each recess are
-// in the mesh; the material supplies only the finest shading and pigmentation.
-function surfaceRelief({x,y,z}){
-  const side=Math.abs(x+.028*Math.sin(y*8));
-  const arch=Math.sin(Math.PI*MathUtils.clamp(y,0,1));
-  const outer=bell((side-.53*arch)/.245,(y-.47)/.40);
-  const inner=bell((side-.25*arch)/.094,(y-.49)/.31);
-  const hood=bell(x/.185,(y-.13)/.090);
-  const vestibule=bell(x/.275,(y-.50)/.30);
-  const entry=bell(x/.145,(y-.74)/.117);
-  const frontFalloff=(1-MathUtils.smoothstep(Math.abs(x),.91,1.64))*
-    MathUtils.smoothstep(y,-.32,-.07)*(1-MathUtils.smoothstep(y,.98,1.29));
-  const r=Math.hypot(x,z*1.18), angle=Math.atan2(z,x);
-  const rim=bell((r-.315)/.144,0);
-  const aperture=bell(x/.142,z/.218);
-  const rearFalloff=1-MathUtils.smoothstep(r,.68,1.25);
-  return frontFalloff*(.0051*outer+.0035*inner+.0023*hood-.0019*vestibule-.0043*entry)+
-    rearFalloff*(.00175*rim*(.83+.17*Math.cos(6*angle+.6*Math.sin(angle)))-.0035*aperture);
 }

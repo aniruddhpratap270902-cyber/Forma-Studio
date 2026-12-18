@@ -5,7 +5,7 @@
 // Platform-neutral: no DOM, no GLTFLoader. Textures come from a pluggable loader
 // (TextureLoader on the web by default; see src/native/humanTextures.ts for React Native).
 import {
-  Bone, BufferAttribute, BufferGeometry, DoubleSide, FrontSide, Group, Material, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial,
+  Bone, BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, Material, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial,
   Quaternion, RepeatWrapping, SRGBColorSpace, Skeleton, SkinnedMesh, Texture, TextureLoader, Vector3,
 } from 'three';
 import { gunzipSync } from 'fflate';
@@ -15,12 +15,17 @@ import { clothingInfo } from './catalog';
 import { moodBlendshapes, MoodId } from '../mood';
 import { applyEyeLighting } from '../../character-lighting';
 import { refinePelvicMesh } from '../../pelvic-mesh';
+import { shapeYunaHead } from '../../yuna-face';
 import { papillaProfiles } from '../../papilla';
 
 const papillaVariants = Object.values(papillaProfiles);
 
 // ---------------------------------------------------------------- config
 export interface HumanConfig {
+  faceProfile?: 'yuna' | null;
+  softIvory?: boolean;
+  /** Dedicated skin detail texture key (R roughness, G meso height, B thickness), e.g. 'textures/yuna-detail'. */
+  skinDetail?: string | null;
   /** 0 = female, 1 = male */
   gender: number;
   /** 0..1 maps to 18..90 years */
@@ -544,8 +549,10 @@ export class HumanAvatar {
   private proxies = new Map<string, ProxyInstance>();
   private config: HumanConfig = { ...DEFAULT_HUMAN };
   private exprNames: string[];
+  private legacyMorphs = 0;
   private exprDeltas: Float32Array[];
   private skinMat: MeshStandardMaterial;
+  get faceProfile(){ return this.config.faceProfile; }
   private version = 0;
   /** Texture tier; set before the first setConfig (changing it later reloads textures). */
   textureSize: TextureTier = '2k';
@@ -564,6 +571,10 @@ export class HumanAvatar {
     pkg.manifest.bones.forEach((b, i) => { if (b.parent >= 0) bones[b.parent].add(bones[i]); });
     this.skeleton = new Skeleton(bones);
     this.skinMat = new MeshPhysicalMaterial({ roughness: 1, specularIntensity: 0.65 });
+    this.skinMat.userData.softIvory={value:0};
+    this.skinMat.userData.yunaSkin={value:0};
+    this.skinMat.userData.yunaDetail={value:null};
+    this.skinMat.userData.hairTint={value:new Color(0x2a1d18)};
     this.skinMat.normalScale.setScalar(0.32);
     this.body = new SkinnedMesh(geo, this.skinMat);
     this.body.name = 'body';
@@ -574,8 +585,12 @@ export class HumanAvatar {
     // expressions: GPU morph targets (body + face proxies)
     const units = new Set([...Object.keys(pkg.manifest.expressions),
       'eye-left-closure', 'eye-right-closure', 'mouth-corner-puller', 'mouth-pursing', 'mouth-open', 'eye-left-slit', 'eye-right-slit',
-      'eyebrows-left-down', 'eyebrows-right-down', 'mouth-depression']);
+      'eyebrows-left-down', 'eyebrows-right-down', 'mouth-depression',
+      'eyebrows-left-inner-up', 'eyebrows-right-inner-up', 'mouth-compression']);
     this.exprNames = [...units].filter(u => pkg.morphs.has(`expr/${u}`));
+    // Idle-life units (yuna-motion.js) are excluded from the framing box so
+    // camera and hair fitting keep their original measurements.
+    this.legacyMorphs = this.exprNames.filter(u => !['eyebrows-left-inner-up', 'eyebrows-right-inner-up', 'mouth-compression'].includes(u)).length;
     this.exprDeltas = this.exprNames.map((u) => morphDeltas(pkg, `expr/${u}`)!);
     this.attachMorphs(geo, (i, k) => i<this.mh.length ? this.mh[i]*3+k : -1);
     for (const morph of geo.morphAttributes.position ?? []) this.pelvicMesh.interpolateMorph(morph.array);
@@ -709,8 +724,9 @@ export class HumanAvatar {
     const sizes = this.pkg.manifest.textureSizes;
     const skin = this.texture(`skins/${c.skin}`, sizes.skin2k);
     const eyes = this.texture(`eyes/${c.eyes}`, sizes.eyes);
-    const [loaded, skinTex, eyeTex, pores, regions] = await Promise.all([
+    const [loaded, skinTex, eyeTex, pores, regions, skinDetail] = await Promise.all([
       Promise.all(loads), skin, eyes, this.skinPores(), this.texture('textures/skin-regions_r', 512),
+      c.skinDetail ? this.texture(c.skinDetail, 2048) : null,
     ]);
     if (v !== this.version) return; // a newer setConfig superseded this one
     for (const slot of [...this.proxies.keys()]) if (!wanted.has(slot)) this.removeProxy(slot);
@@ -730,10 +746,24 @@ export class HumanAvatar {
     this.skinMat.normalMap = pores;
     this.skinMat.roughnessMap = regions;
     this.skinMat.color.set(c.skinTint);
+    this.skinMat.userData.softIvory.value=c.softIvory?1:0;
+    if (skinDetail && skinDetail.colorSpace !== '') { skinDetail.colorSpace = ''; skinDetail.needsUpdate = true; }
+    this.skinMat.userData.yunaSkin.value=skinDetail?1:0;
+    this.skinMat.userData.yunaDetail.value=skinDetail;
+    this.skinMat.normalScale.setScalar(skinDetail?.11:c.softIvory?.13:.32);
     for (const [slot, p] of this.proxies) {
       const m = p.mesh.material as MeshStandardMaterial;
       if (slot === 'hair') { m.color.set(c.hairColor); (p.soft?.material as MeshStandardMaterial | undefined)?.color.set(c.hairColor); }
-      if (slot === 'eyebrows') m.color.set(c.eyebrowColor);
+      if (slot === 'eyebrows') {
+        // Yuna's brows match her dark chocolate hair; the light card texture
+        // otherwise reads as grey-blond at this tone.
+        m.color.set(c.faceProfile === 'yuna' ? '#1a110c' : c.eyebrowColor);
+        m.opacity = c.faceProfile === 'yuna' ? .92 : 1;
+      }
+      if (slot === 'eyelashes') {
+        m.color.set(c.faceProfile === 'yuna' ? '#140d09' : '#ffffff');
+        m.opacity = c.faceProfile === 'yuna' ? .85 : 1;
+      }
       if (slot === 'eyes' && m.map !== eyeTex) { if (!m.map) m.needsUpdate = true; m.map = eyeTex; }
       if (p.meta.kind === 'clothes' && p.meta.tintable) m.color.set(c.garmentColors?.[clothingInfo(p.meta.id).slot] ?? p.meta.color ?? '#ffffff');
     }
@@ -887,6 +917,8 @@ export class HumanAvatar {
   /** CPU reshape: body, proxies, skeleton, faces hidden under clothes. */
   private reshape() {
     const P = evaluateShape(this.pkg, this.config, this.positions);
+    // Apply before proxy fitting so lashes, brows and eyes follow the same surface.
+    if(this.config.faceProfile==='yuna')shapeYunaHead(this.pkg,P);
     const man = this.pkg.manifest;
     let gy = 0;
     for (const i of man.groundVerts) gy += P[i * 3 + 1];
@@ -1078,8 +1110,11 @@ export class HumanAvatar {
   metrics() {
     const head = this.skeleton.bones.find((b) => /Head$/.test(b.name));
     const hp = head ? head.getWorldPosition(new Vector3()) : new Vector3(0, 1.5, 0);
-    this.body.geometry.computeBoundingBox();
-    const box = this.body.geometry.boundingBox!;
+    const geo = this.body.geometry, morphs = geo.morphAttributes.position;
+    if (morphs) geo.morphAttributes.position = morphs.slice(0, this.legacyMorphs);
+    geo.computeBoundingBox();
+    if (morphs) geo.morphAttributes.position = morphs;
+    const box = geo.boundingBox!;
     return { headY: hp.y + 0.1, height: box.max.y };
   }
 

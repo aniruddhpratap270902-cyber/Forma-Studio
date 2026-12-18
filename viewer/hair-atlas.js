@@ -9,13 +9,13 @@ export function fibreAtlas() {
   const random = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
   for (let lane = 0; lane < lanes; lane++) {
     for (let fibre = 0; fibre < 98; fibre++) {
-      const root = random(), phase = random() * 6.28, end = .64 + .36 * random();
-      const tone = .55 + .45 * random(), bend = .035 * (random() - .5);
+      const root = random(), phase = random() * 6.28, end = .83 + .17 * random();
+      const tone = .42 + .58 * random(), bend = .035 * (random() - .5);
       for (let y = 0; y < height; y++) {
         const t = y / (height - 1);
         if (t > end) break;
         const x = (.5 + (root - .5) * (.88 - .18*t) + bend * Math.sin(phase + 5*t)) * laneWidth;
-        const radius = Math.min(1.15, (end - t) * 72);
+        const radius = Math.min(.88, (end - t) * 48, .09+t*12);
         for (let dx = -1; dx <= 1; dx++) {
           const col = Math.round(x) + dx;
           if (col < 0 || col >= laneWidth) continue;

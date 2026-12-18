@@ -15,12 +15,15 @@ import { dresses, makeDress, smoothBodice } from './dresses';
 import { wardrobe, wardrobeGroups } from './wardrobe-catalog';
 import { reactionExpression } from './touch-reaction';
 import { fitWardrobe } from './wardrobe-fit';
+import { restoreProfile, yunaTone, models, modelVoices, anatomy, anatomyGroups, hairColors } from './model-profiles';
 import { DETAIL_SLIDERS } from './vendor/human/sliders';
 import { fitBreathField } from './breath-field';
 import { FabricLab } from './fabric-lab';
 
-import { hairGroups, hairStyles } from './hair-catalog';
+import { koreanStyles, hairStyles, resolveHairStyle } from './hair-catalog';
 import { fitHair, fitPosedHair } from './hair';
+import { YunaEyes } from './yuna-eyes';
+import { FaceLife } from './yuna-motion';
 
 const el = id => document.getElementById(id);
 const outfits = [['Everyday','female_casualsuit01'],['Layers','female_casualsuit02'],['Evening','female_elegantsuit01'],['Sport','female_sportsuit01']];
@@ -35,47 +38,20 @@ const collection=[
 outfits.push(...Object.entries(dresses).map(([id,style])=>[style.name,id]),...collection);
 // Saved profiles and Fabric Lab sessions refer to outfit indices.
 outfits.push(...Object.entries(wardrobe).map(([id,style])=>[style.name,id,style.group]));
-const models = {
-  female:{name:'Female model',sex:'female',hair:'Side-parted hair'},
-  mira:{name:'Mira',sex:'female',height:.32,weight:.62,tone:6,outfit:4,hair:'Long bob (Lob)'},
-  ada:{name:'Ada',sex:'female',height:.76,muscle:.73,tone:4,outfit:6,hair:'Butterfly cut'},
-};
-// Signed offsets use the authored MakeHuman targets. Keep every field explicit
-// on model changes because the runtime merges partial detail configurations.
-const anatomyGroups={
-  'Face and neck':['cheekBones','jaw','eyeOpening','eyeFold','noseBridge','upperLip','cupidsBow','earLobe','neckWidth'],
-  'Facial proportions':['browDepth','cheekVolume','chinWidth','chinHeight','chinProminence','foreheadSlope','eyeSize','eyeTilt','browHeight','noseDepth','noseTip','mouthWidth','mouthDepth','mouthCorners','lowerLip'],
-  'Chest and back':['pectoral','dorsi','chest','hips'],
-  'Arms and hands':['deltoid','upperArm','forearm','wrist','fingers'],
-  'Legs and feet':['thigh','knee','calf','ankle','footWidth']
-};
 const sculptLabels=Object.fromEntries(DETAIL_SLIDERS.map(s=>[s.id,s.label]));
-const anatomyPresets={
-  female:{noseDepth:.16,mouthWidth:.18,mouthCorners:.19,eyeTilt:.09,cheekBones:.16,eyeFold:.12,upperLip:.09,earLobe:.12,pectoral:.08,dorsi:.12,forearm:.16,thigh:.17,calf:.19,fingers:.07},
-  mira:{chinHeight:.19,eyeSize:.14,eyeTilt:.18,browHeight:.11,noseTip:-.21,mouthCorners:.12,jaw:-.13,cupidsBow:.22,upperLip:.17,hips:.16,deltoid:.09,calf:.12,footWidth:.1},
-  ada:{jaw:.3,chinWidth:.22,mouthWidth:.32,upperLip:.24,lowerLip:.19,eyeFold:.17,cheekBones:.29,noseBridge:.19,earLobe:-.12,pectoral:.24,dorsi:.28,deltoid:.34,thigh:.27,calf:.26},
-};
-// Relative to each identity. A saved slider is an absolute user choice.
-const faceOffsets={jaw:-.56,chinWidth:-.42,chinHeight:-.28,chinProminence:-.16,
-  cheekVolume:.49,cheekBones:.20,browDepth:-.45,browHeight:.16,eyeOpening:.12,
-  upperLip:.18,lowerLip:.17,cupidsBow:.12};
-function anatomy(id,p){
-  return Object.fromEntries(Object.values(anatomyGroups).flat().map(key=>
-    [key,p.sculpt?.[key]??T.MathUtils.clamp((anatomyPresets[id]?.[key]??0)+(faceOffsets[key]??0),-1,1)]));
-}
-const legacyHair={bob:'Bob cut',lob:'Long bob (Lob)'};
-let fittedHair, hairRevision=0, closed=false;
+let fittedHair, hairRevision=0, closed=false, yunaEyes, faceLife;
 const tones = [
   ['Porcelain','caucasian','#ffffff','#eec6af'],['Peach','caucasian','#f2d5bf','#dbaa8c'],
   ['Golden','asian','#ffffff','#d0a078'],['Bronze','asian','#d8b090','#ad7952'],
   ['Umber','african','#ffffff','#895e48'],['Espresso','african','#b79785','#614338'],
   ['Freckles','freckles','#ffffff','#e8b69e'],['Honey','honey','#ffffff','#ce976e'],
-  ['Warm umber','umberwarm','#ffffff','#a77562']
+  ['Warm umber','umberwarm','#ffffff','#a77562'],
+  ['Soft ivory','honey','#ffffff','#f5cebb']
 ];
 const presets = {Lean:[.25,.36],Balanced:[.48,.5],Athletic:[.88,.46],Full:[.42,.82]};
 const initial = {outfit:0,tone:7,muscle:.48,weight:.5,waist:.5,shoulders:.5,height:.5,...fitDefaults};
 const profiles=Object.fromEntries(Object.entries(models).map(([id,{name,sex,...values}])=>
-  [id,{...initial,hair:'Bob cut',hairColor:'#4e362c',...values}]));
+  [id,{...initial,hairColor:hairColors.Brown,...values}]));
 let model='female', tab='wardrobe', dress;
 let removeJewelry,chair;
 function syncChair(){
@@ -104,7 +80,7 @@ try {
     for(const id of Object.keys(models)){
       const prior=saved.profiles?.[id];
       if(!prior)continue;
-      Object.assign(profiles[id],prior);
+      Object.assign(profiles[id],restoreProfile(id,prior,saved.version??0));
       // Earlier versions combined breast volume and 22% chest circumference.
       if ((saved.version ?? 1)<3 && Number.isFinite(prior.sculpt?.chest)) {
         profiles[id].breastSize=T.MathUtils.clamp(prior.sculpt.chest,-1,1);
@@ -114,8 +90,7 @@ try {
   }
 } catch {}
 for(const [id,p] of Object.entries(profiles)){
-  p.hair=legacyHair[p.hair]??p.hair;
-  if(!Object.hasOwn(hairStyles,p.hair))p.hair=models[id].hair;
+  p.hair=resolveHairStyle(p.hair,models[id].hair);
   normalizeFit(p);
   if(!Number.isInteger(p.outfit) || !outfits[p.outfit])p.outfit=models[id].outfit??initial.outfit;
 }
@@ -221,7 +196,7 @@ function choose(label, selected, cls, click){
 function change(values,refresh=true){
   const oldStyling=profile().styling;
   Object.assign(profile(),values);
-  localStorage.setItem('forma-v1',JSON.stringify({version:4,model,profiles}));
+  localStorage.setItem('forma-v1',JSON.stringify({version:5,model,profiles}));
   if(refresh) drawPanel();
   const keys=Object.keys(values);
   if(keys.length===1 && ['expression','walk','voice'].includes(keys[0])){
@@ -317,7 +292,7 @@ function drawPanel(){
       const label=document.createElement('label'),select=document.createElement('select');
       label.append(name,select);row.append(label);row.className='styling-options';
       for(const [value,text] of choices)select.add(new Option(text,value));
-      select.value=p[key]??(key==='voice'?({female:'aura',mira:'ciciMedium',ada:'ciciMature'}[model]):choices[0][0]);select.onchange=()=>change({[key]:select.value},false);
+      select.value=p[key]??(key==='voice'?modelVoices[model]:choices[0][0]);select.onchange=()=>change({[key]:select.value},false);
     }
     const label=document.createElement('label'),voice=document.createElement('input');
     voice.type='checkbox';voice.checked=interaction?.voiceEnabled!==false;
@@ -351,17 +326,27 @@ function drawPanel(){
   } else if(tab==='hair'){
     const select=document.createElement('select');
     select.setAttribute('aria-label','Hairstyle');
-    for(const [category,styles] of Object.entries(hairGroups)){
-      const group=document.createElement('optgroup');group.label=category;
-      for(const name of Object.keys(styles))group.append(new Option(name,name));
-      select.append(group);
+    const korean=document.createElement('optgroup');
+    korean.label='Korean hairstyles';
+    for(const name of Object.keys(hairStyles)){
+      const group=Object.hasOwn(koreanStyles,name)?korean:select;
+      group.append(new Option(name,name));
     }
+    select.append(korean);
     select.value=p.hair;
     select.onchange=()=>change({hair:select.value});
     row.append(select);
-      const label=document.createElement('label'), color=document.createElement('input');
-      color.type='color';color.value=p.hairColor;color.onchange=()=>change({hairColor:color.value});
-      label.append('Hair color ',color);panel.append(label);
+    const palette=document.createElement('div');
+    palette.className='row';
+    for(const [name,value] of Object.entries(hairColors)){
+      const button=choose(name,p.hairColor===value,'tone',()=>change({hairColor:value}));
+      button.style.setProperty('--swatch',value);
+      button.prepend(document.createElement('i'));
+      palette.append(button);
+    }
+    const label=document.createElement('label'), color=document.createElement('input');
+    color.type='color';color.value=p.hairColor;color.onchange=()=>change({hairColor:color.value});
+    label.append('Hair color ',color);panel.append(palette,label);
   } else if(tab==='skin'){
     tones.forEach(([name,,,color],i)=>{
       const b=choose(name,p.tone===i,'tone',()=>change({tone:i}));
@@ -439,8 +424,11 @@ async function update(fitOnly=false){
       if(!fitOnly){fittedHair?.dispose();fittedHair=null;}
       fitOnly=false;
       const fit=fitDetails(p);
-      await avatar.setConfig({gender:0,hair:null,longBob:false,
-        hairColor:p.hairColor,skin:'young_'+skin+'_'+sex,skinTint:tint,
+      // Yuna's default complexion uses her dedicated texture set (tools/yuna_skin.py).
+      const yunaSkin=current==='yuna'&&p.tone===yunaTone;
+      await avatar.setConfig({gender:0,softIvory:p.tone===yunaTone&&!yunaSkin,faceProfile:current==='yuna'?'yuna':null,hair:null,longBob:false,
+        hairColor:p.hairColor,skin:yunaSkin?'yuna_female':'young_'+skin+'_'+sex,skinTint:yunaSkin?'#ffffff':tint,
+        skinDetail:yunaSkin?'textures/yuna-detail':null,
         clothes:[...(style||fitted?[]:[outfit]),...(p.shoes===false?[]:['shoes01'])],muscle:p.muscle,weight:p.weight,height:p.height,
         detail:{...anatomy(current,p),...fit,waist:p.waist*2-1,shoulders:p.shoulders*2-1}});
       if(closed)return;
@@ -485,10 +473,14 @@ async function update(fitOnly=false){
         positions.needsUpdate=true;avatar.updateGarmentNormals(mesh);
       }
       fittedHair??=fitHair(avatar,haircut,p.hairColor);
+      if(current==='yuna'){
+        yunaEyes??=new YunaEyes(avatar);yunaEyes.fit();
+        faceLife??=new FaceLife(avatar,yunaEyes);
+      }else{yunaEyes?.dispose();faceLife?.reset();faceLife=null;}
       applyStyling(p);
       scalePerLitre=fitBreathField(avatar);
       interaction.refit(fittedModel===current);
-      interaction.voice.select(p.voice??({female:'aura',mira:'ciciMedium',ada:'ciciMature'}[current]));
+      interaction.voice.select(p.voice??modelVoices[current]);
       syncChair();
       if(first || (close && fittedModel!==current)){first=false;frame();}
       fittedModel=current;
@@ -536,8 +528,10 @@ async function start(){
 
   const mount=el('mount');
   renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
   mount.append(renderer.domElement);
+  renderer.domElement.style.width='100%';
+  renderer.domElement.style.height='100%';
   renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive model viewport');
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer.setAnimationLoop(null);failure(new Error('Graphics context lost'));});
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFShadowMap;
@@ -585,21 +579,51 @@ async function start(){
     updateExpression(profile().expression);renderer.shadowMap.needsUpdate=true;dirty=true;};
   el('focus').onclick=()=>{close=!close;el('focus').textContent=close?'⊙ Full body':'⊙ Close-up';frame();};
   el('reset').onclick=()=>{close=false;controls.autoRotate=false;el('spin').setAttribute('aria-pressed','false');el('focus').textContent='⊙ Close-up';frame();};
-  const observer=new ResizeObserver(()=>{
-    renderer.setSize(mount.clientWidth,mount.clientHeight);camera.aspect=mount.clientWidth/mount.clientHeight;camera.updateProjectionMatrix();dirty=true;
-  });observer.observe(mount);
+  let phase=0, last=0, slowFrames=0, idleRatio=null, coarseHair=false;
+  const quality=el('render-quality');
+  const gl=renderer.getContext();
+  const maxBuffer=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+  const qualityLimits={qhd:[2560,1440],uhd:[3840,2160]};
+  function resize() {
+    const width=mount.clientWidth,height=mount.clientHeight;
+    if(!width||!height)return;
+    const automatic=Math.min(devicePixelRatio,1.8);
+    const limits=qualityLimits[quality.value];
+    const ratio=limits ? Math.min(limits[0]/Math.max(width,height),limits[1]/Math.min(width,height),
+      maxBuffer/Math.max(width,height)) : automatic;
+    idleRatio=null;slowFrames=0;coarseHair=false;
+    renderer.setDrawingBufferSize(width,height,ratio);
+    camera.aspect=width/height;
+    camera.updateProjectionMatrix();
+    dirty=true;
+  }
+  const observer=new ResizeObserver(resize);
+  observer.observe(mount);
+  quality.onchange=resize;
   const wind=new T.Vector3();
   // The physiology worker owns eyelids while active. Between simulations
   // render only the brief blink itself, leaving idle frames untouched.
-  let nextBlink=performance.now()+4000, lid=0;
+  let nextBlink=performance.now()+4000, lid=0, lifeClock=0, lifeFrames=0;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  let phase=0, last=0, slowFrames=0, idleRatio=null, coarseHair=false;
   renderer.setAnimationLoop(time=>{
     const elapsed=(time-last)/1000,dt=Math.min(.05,elapsed);last=time;
     const hairOrbit=controls.autoRotate&&!!fittedHair;
     const simulating=(lab?.active&&lab.session&&!lab.session.paused)||interaction?.simulation.value;
     const active=interaction?.ready&&!busy&&!document.hidden;
-    if(active && !interaction.simulation.value){
+    const life=faceLife&&active&&!reducedMotion.matches&&!interaction.simulation.value;
+    if(life){
+      // Yuna's eyes, lids, breath and resting face (yuna-motion.js), at 30 Hz.
+      lifeClock+=elapsed;
+      if(lifeClock>=1/30){
+        const r=interaction.reaction, held=interaction.grab?.mode==='pinch'||interaction.faceSquint>0;
+        const own=(profile().expression??'neutral')==='neutral'&&!r&&!held;
+        const {changed,breath}=faceLife.tick(Math.min(lifeClock,.1),camera,own);
+        lifeClock=0;
+        interaction.breath.value=breath*scalePerLitre;
+        if(++lifeFrames%6===0)renderer.shadowMap.needsUpdate=true;
+        dirty=true;
+      }
+    } else if(active && !interaction.simulation.value){
       const t=(time-nextBlink)/1000;
       const closure=reducedMotion.matches||t<0||t>.21 ? 0 :
         t<.075 ? T.MathUtils.smoothstep(t,0,.075) : 1-T.MathUtils.smoothstep(t,.075,.21);
@@ -665,11 +689,34 @@ async function start(){
   el('interaction-mode').onchange=()=>{interaction.release();drawPanel();};
   el('fabric-tool').onchange=()=>{lab.release();interaction.release();drawPanel();};
   document.addEventListener('visibilitychange',()=>updateSimulation());
+  // Offline validation hook (tools/render-yuna.mjs). Inactive in the app.
+  if(new URLSearchParams(location.search).has('capture')){
+    window.formaCapture={avatar,camera,controls,renderer,scene,interaction,
+      get hair(){return fittedHair;},
+      view(azimuth,elevation,distance,targetY){
+        const {headY}=avatar.metrics();
+        controls.autoRotate=false;controls.target.set(0,targetY??headY-.09,0);
+        const a=T.MathUtils.degToRad(azimuth),e=T.MathUtils.degToRad(elevation);
+        camera.position.set(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)).multiplyScalar(distance).add(controls.target);
+        controls.update();renderer.shadowMap.needsUpdate=true;dirty=true;
+      },
+      expression(name,w){if(faceLife)(faceLife.pinned??={})[name]=w;avatar.setExpression(name,w);dirty=true;},
+      get eyes(){return yunaEyes;}, get life(){return faceLife;},
+      holdLife(v){if(faceLife)faceLife.hold=v;},
+      noseY(){
+        const p=avatar.bodySurface.mesh.geometry.attributes.position, top=avatar.metrics().height;
+        let y=0,z=-1;
+        for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))<.004&&p.getY(i)>top-.25&&p.getZ(i)>z){z=p.getZ(i);y=p.getY(i);}
+        return y;
+      },
+      draw(){renderer.render(scene,camera);dirty=false;},
+    };
+  }
   window.addEventListener('pagehide',e=>{
     if(e.persisted)return;
     closed=true;hairRevision++;
     worker?.terminate();renderer.setAnimationLoop(null);observer.disconnect();lab.dispose();chair.dispose();interaction.dispose();controls.dispose();
-    fittedHair?.dispose();removeJewelry?.();removeDress();avatar.dispose();base.geometry.dispose();base.material.dispose();environment.dispose();
+    fittedHair?.dispose();yunaEyes?.dispose();removeJewelry?.();removeDress();avatar.dispose();base.geometry.dispose();base.material.dispose();environment.dispose();
     for(const texture of pkg.textureCache.values())texture.then(t=>t.dispose(),()=>{});
     scene.traverse(o=>o.shadow?.dispose());renderer.dispose();
   });
